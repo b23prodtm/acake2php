@@ -2,6 +2,9 @@
 set -eu
 TOPDIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 . init_functions .
+# init_functions has no warning level; define it so the missing-file
+# branches below do not abort with "command not found" under set -eu.
+log_warning_msg() { log_failure_msg "WARNING: $*"; }
 CNF="${SERVER_ROOT}/conf"
 SSL="${SERVER_ROOT}/ssl"
 # ============= functions
