@@ -8,8 +8,7 @@ if ! command -v balena > /dev/null; then
 fi
 if ! command -v balena_deploy > /dev/null; then
    printf "%s\n" "balena cloud apps not found, install it"
-   printf "%s\n" "sudo npm install -g yarn"
-   printf "%s\n" "yarn"
+      printf "%s\n" "npm ci --ignore-scripts"
    printf "%s\n" "sudo npm link balena-cloud-apps"
    exit 0;
 fi

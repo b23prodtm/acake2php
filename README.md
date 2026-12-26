@@ -169,7 +169,7 @@ Plugins are registered in both _packages.json_ and  _app/composer.json_
 
   List of dependencies to be installed with `npmjs` [here](https://www.npmjs.com).
 
-      yarn install
+      npm ci --ignore-scripts
 
   Re-Install the helper package [balena-cloud-apps](https://www.npmjs.com/package/balena-cloud-apps).
     

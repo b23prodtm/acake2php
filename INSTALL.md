@@ -18,7 +18,7 @@ Please read README.md file to get more information on how to setup the cluster a
 ## Requirements
 - Broadband Internet access to the Worldwide Web, to download the packages and container images dependencies from the remote Docker registries.
 - The Docker CE described with the Dockerfile. >:whale: [Get Started](https://docs.docker.com/machine/get-started/) application.
-- NodeJS command line package manager interface, [npmjs](https://www.npmjs.com/get-npm) with yarn package manager
+- NodeJS command line package manager interface, [npmjs](https://www.npmjs.com/get-npm) package manager
 - A BASH Terminal (Linux or Darwin OS are known to work)
 
 Once everything is installed, please reboot your system.
@@ -74,7 +74,7 @@ The current project is a full PHP (CakePHP) with MySQL (MariaDB) container for D
 ### [developers] Update the Docker deployment image
 A. Fork the master repository (development branch).
     
-    yarn
+    npm ci --ignore-scripts
 
 Run the tools directly from .bin:
 
