@@ -154,6 +154,9 @@ RUN chmod 755 /usr/local/bin/acake2php-entrypoint \
 # Assert the effective pool listen port (see zz-docker.conf note above):
 # httpd proxies fcgi://php-fpm:9001, so 9000 here means connection refused.
 RUN php-fpm -t \
-    && php-fpm -tt 2>&1 | grep -qx 'listen = 9001'
+    && { php-fpm -tt > /tmp/php-fpm-tt.log 2>&1 || true; } \
+    && grep -E '^[[:space:]]*listen[[:space:]]*=' /tmp/php-fpm-tt.log \
+    && grep -qE '^[[:space:]]*listen[[:space:]]*=[[:space:]]*9001[[:space:]]*$' /tmp/php-fpm-tt.log \
+    && ! grep -qE '^[[:space:]]*listen[[:space:]]*=[[:space:]]*9000[[:space:]]*$' /tmp/php-fpm-tt.log
 ENTRYPOINT ["/usr/local/bin/acake2php-entrypoint"]
 CMD ["php-fpm", "-F"]
