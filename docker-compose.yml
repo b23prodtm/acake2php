@@ -84,6 +84,8 @@ services:
       - www:/var/www/cakephp
     ports:
       - "80:80"
+      # Balena device HTTPS on host 443; local/CI per-arch compose
+      # files publish 8443:443 instead (runner 443 collision).
       - "443:443"
     restart: unless-stopped
     networks:

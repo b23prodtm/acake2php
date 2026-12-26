@@ -102,7 +102,9 @@ services:
       - www:/var/www/cakephp
     ports:
       - "80:80"
-      - "443:443"
+      # Local/CI host port 8443: runner host 443 may already be in use;
+      # container HTTPS stays 443, balena root compose keeps 443:443.
+      - "8443:443"
     restart: unless-stopped
     networks:
       - cake
