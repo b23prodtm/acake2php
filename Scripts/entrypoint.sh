@@ -30,12 +30,13 @@ function run_ps() {
 		log_success_msg "SUCCESS"
 	else
 		log_failure_msg "FAILED"
+		return 1
 	fi
 }
 # shellcheck disable=SC2086
-if [ ${#server} -gt 0 ]; then
+if [ "${server:-0}" -eq 1 ]; then
   show_password_status "${MYSQL_USER}" "${MYSQL_PASSWORD}" "is running development server"
-  url="http://${SERVER_NAME}:${CAKE_TCP_PORT:-8000}"
+  url="http://${SERVER_NAME:-localhost}:${CAKE_TCP_PORT:-8000}"
   # shellcheck disable=SC2154
   log_daemon_msg "Welcome homepage ${url}"
   log_daemon_msg "Administrator login ${url}/admin/index"
@@ -45,30 +46,31 @@ if [ ${#server} -gt 0 ]; then
   log_daemon_msg "Unit tests ${url}/test.php"
   log_daemon_msg "Turnoff flags (fix captcha)${url}/admin/logoff.php"
   log_daemon_msg "==============================================="
-  if [ ${#test} -gt 0 ]; then
+  if [ "${test:-0}" -eq 1 ]; then
     clover=""
     if [ "${COLLECT_COVERAGE}" = "true" ]; then
-      run_ps "$TOPDIR/app/vendor/bin/phpunit" --log-junit ~/phpunit/junit.xml --coverage-clover \
+      run_ps "$TOPDIR/vendor/bin/phpunit" --log-junit ~/phpunit/junit.xml --coverage-clover \
       app/build/logs/clover.xml --stop-on-failure -c app/phpunit.xml.dist \
       app/tests/TestCase/AllTestsTest.php
       clover="--coverage-clover app/build/logs/clover.xml"
     elif [ "${PHPCS}" = 1 ]; then
-      run_ps "$TOPDIR/app/vendor/bin/phpcs" --colors -p -s --extensions=php --cache "$TOPDIR/app"
+      run_ps "$TOPDIR/vendor/bin/phpcs" --colors -p -s --extensions=php --cache "$TOPDIR/app"
     fi
   fi
   # shellcheck disable=SC2086
   run_ps cakephp "$@" "$clover"
-elif [ ${#create} -gt 0 ]; then
+elif [ "${create:-0}" -eq 1 ]; then
   #; cakephp shell
   log_daemon_msg "Migrating database 'cake migrations' ..."
   # shellcheck disable=SC2086
   run_ps cakephp bake migration "$@"
   # shellcheck disable=SC2086
   run_ps cakephp migrations -n status
-elif [ ${#update} -gt 0 ]; then
+elif [ "${update:-0}" -eq 1 ]; then
   #; cakephp shell
   log_daemon_msg "Migrating database 'cake migrations' ..."
   # shellcheck disable=SC2086
-  run_ps cakephp migrations -n status "$@"
+  run_ps cakephp migrations migrate "$@" || exit 1
+  run_ps cakephp migrations -n status || exit 1
 fi
 check_log "$LOG"

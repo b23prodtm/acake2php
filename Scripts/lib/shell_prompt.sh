@@ -36,7 +36,7 @@ show_password_status() {
 }
 #; export -f show_password_status
 cakephp() {
-  "$TOPDIR"/bin/cake
+  "$TOPDIR"/bin/cake "$@"
 }
 #; export -f cakephp
 docker_name() {

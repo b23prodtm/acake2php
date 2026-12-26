@@ -42,7 +42,7 @@ while [[ "$#" -gt 0 ]]; do case $1 in
     ;;
   *);;
 esac; shift; done
-if [ ${#docker} -gt 0 ]; then
+if [ "${docker:-0}" -eq 1 ]; then
   docker="--docker"
 fi
 bash -c "./Scripts/bootstrap.sh $docker $command"

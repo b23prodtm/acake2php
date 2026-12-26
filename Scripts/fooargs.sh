@@ -27,7 +27,7 @@ EOF
   #             - Continuous Integration
   #               $ .circleci/build.sh
   #
-  if [ ${#docker} -gt 0 ]; then
+  if [ "${docker:-0}" -eq 1 ]; then
     export MYSQL_HOST=${MYSQL_HOST:-$(hostname)}
     export PGSQL_HOST=${MYSQL_HOST:-$(hostname)}
   fi
@@ -45,7 +45,7 @@ EOF
   #; To override, use shell parameter -tbase=<name> instead
   export TEST_MYSQL_DATABASE=${TEST_MYSQL_DATABASE:-'test'}
   export MASTER_PASSWORD=password
-  if [ ${#verbose} -gt 0 ]; then
+  if [ "${verbose:-0}" -eq 1 ]; then
     :
   fi
   export SERVER_NAME=${SERVER_NAME:-$(hostname)}
