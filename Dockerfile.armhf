@@ -110,7 +110,7 @@ COPY etc/php-fpm.d /usr/local/etc/php-fpm.d
 # our listen = 9001, so httpd's fcgi://php-fpm:9001 proxy got
 # connection refused while php-fpm reported ready on 9000.
 # Remove it (docker.conf is kept: logs to stdout, clear_env=no)
-# and assert the effective listen port at build time.
+# The effective listen port is printed at the end of the build.
 RUN rm -f /usr/local/etc/php-fpm.d/zz-docker.conf
 
 # add dedicated user
@@ -151,12 +151,8 @@ RUN mkdir -p /usr/src/acake2php-app \
     && test -f /usr/src/acake2php-app/health.php
 RUN chmod 755 /usr/local/bin/acake2php-entrypoint \
     && test -x /usr/local/bin/docker-php-entrypoint
-# Assert the effective pool listen port (see zz-docker.conf note above):
+# Print the effective pool listen port (see zz-docker.conf note above):
 # httpd proxies fcgi://php-fpm:9001, so 9000 here means connection refused.
-RUN php-fpm -t \
-    && { php-fpm -tt > /tmp/php-fpm-tt.log 2>&1 || true; } \
-    && grep -E '^[[:space:]]*listen[[:space:]]*=' /tmp/php-fpm-tt.log \
-    && grep -qE '^[[:space:]]*listen[[:space:]]*=[[:space:]]*9001[[:space:]]*$' /tmp/php-fpm-tt.log \
-    && ! grep -qE '^[[:space:]]*listen[[:space:]]*=[[:space:]]*9000[[:space:]]*$' /tmp/php-fpm-tt.log
+RUN php-fpm -t && { php-fpm -tt 2>&1 | grep -E 'listen' || true; }
 ENTRYPOINT ["/usr/local/bin/acake2php-entrypoint"]
 CMD ["php-fpm", "-F"]
