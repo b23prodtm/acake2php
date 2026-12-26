@@ -71,13 +71,16 @@ services:
     volumes:
       - localtime:/etc/localtime:ro
       - www:/var/www/cakephp
-      - php-fpm:/usr/local/etc
     ports:
       - "127.0.0.1:9001:9001"
     restart: unless-stopped
     networks:
       - cake
   httpd:
+    # php-fpm first: the shared www volume must be copy-up
+    # initialized from the application image, not from httpd.
+    depends_on:
+      - php-fpm
     build:
       x-bake:
         platforms:
@@ -127,7 +130,6 @@ services:
       - db-backup:/mnt/external-drives
 volumes:
   www:
-  php-fpm:
   apache2:
   hostapcache:
   db-data:

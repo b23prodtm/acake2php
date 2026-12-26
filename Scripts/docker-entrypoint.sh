@@ -3,7 +3,18 @@
 # variables only (fleet variables on balenaCloud). No secret is baked into
 # the image and none is printed here; only variable NAMES are reported.
 set -u
-TOPDIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# Installed in the image at /usr/local/bin (outside the shared www
+# volume, whose first-mount copy-up must not hide the entrypoint):
+# the application directory comes from HTDOCS, not the script path.
+TOPDIR="${HTDOCS:-/var/www/cakephp}"
+# The shared www volume may have been copy-up initialized from the
+# httpd image (no application code) or hold stale code from a
+# previous release: sync the application from the image stash.
+# Runtime files not in the stash (uploads) are left untouched.
+if [ -d /usr/src/acake2php-app ]; then
+  mkdir -p "$TOPDIR"
+  cp -a /usr/src/acake2php-app/. "$TOPDIR"/
+fi
 cd "$TOPDIR" || exit 1
 
 # CakePHP 3 (Config/app_local.php) reads SECURITY_SALT while the legacy

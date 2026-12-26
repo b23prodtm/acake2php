@@ -132,6 +132,18 @@ RUN ./configure.sh --runner -g acake2php --dev
 # As set in /etc/php-fpm.d/
 EXPOSE 9001
 
+# Entrypoint outside the shared www volume: a named volume is
+# copy-up initialized by the first container mounting it, so an
+# entrypoint under /var/www/cakephp can be hidden if httpd is
+# created before php-fpm (exec: no such file at Start services).
+COPY Scripts/docker-entrypoint.sh /usr/local/bin/acake2php-entrypoint
+# Application stash outside the www volume, synced at start by
+# the entrypoint (see Scripts/docker-entrypoint.sh).
+RUN mkdir -p /usr/src/acake2php-app \
+    && cp -a ./. /usr/src/acake2php-app/ \
+    && test -f /usr/src/acake2php-app/health.php
+RUN chmod 755 /usr/local/bin/acake2php-entrypoint \
+    && test -x /usr/local/bin/docker-php-entrypoint
 RUN php-fpm -t
-ENTRYPOINT ["/var/www/cakephp/Scripts/docker-entrypoint.sh"]
+ENTRYPOINT ["/usr/local/bin/acake2php-entrypoint"]
 CMD ["php-fpm", "-F"]
