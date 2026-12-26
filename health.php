@@ -12,6 +12,7 @@ $conn = @new mysqli($servername, $username, $password, $database, $port);
 // Check connection
 if ($conn->connect_errno) {
     header("HTTP/1.1 503 Service Unavailable");
-    die("Health Check MariaDB - Connection failed: " . $conn->connect_error);
+    error_log("health.php: MariaDB connection failed: " . $conn->connect_error);
+    die("Health Check MariaDB - Connection failed");
 }
 echo "Health Check MariaDB - OK";

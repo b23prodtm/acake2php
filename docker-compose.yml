@@ -82,7 +82,6 @@ services:
     volumes:
       - localtime:/etc/localtime:ro
       - www:/var/www/cakephp
-      - apache2:/usr/local/apache2
     ports:
       - "80:80"
       - "443:443"
@@ -103,7 +102,6 @@ services:
       - db-backup:/mnt/external-drives
 volumes:
   www:
-  apache2:
   hostapcache:
   db-data:
   db-socket:
