@@ -1,6 +1,7 @@
 # User specific & automatically generated files #
 #################################################
 master_password_hash
+.env
 .balena/secrets/*
 !.balena/secrets/.gitkeep
 !Dockerfile.*
