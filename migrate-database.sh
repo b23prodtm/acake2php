@@ -70,7 +70,10 @@ initialize() {
 	                . "${TOPDIR}/Scripts/cp_bkp_old.sh" "$TOPDIR" "$template" "${file}.php";;
 		*);;
 	esac; shift; done
-	rm -Rf "$TOPDIR/Config/Migrations/*"
+	# Quoted glob never expanded: remove generated migrations for real,
+	# then recreate the directory bake writes into.
+	rm -Rf "$TOPDIR/Config/Migrations"
+	mkdir -p "$TOPDIR/Config/Migrations"
 }
 #; export -f initialize
 

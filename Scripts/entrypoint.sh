@@ -69,8 +69,15 @@ elif [ "${create:-0}" -eq 1 ]; then
 elif [ "${update:-0}" -eq 1 ]; then
   #; cakephp shell
   log_daemon_msg "Migrating database 'cake migrations' ..."
-  # shellcheck disable=SC2086
-  run_ps cakephp migrations migrate "$@" || exit 1
-  run_ps cakephp migrations -n status || exit 1
+  # "$@" still carries the orchestration flags (-u/--runner/-i/-v):
+  # forward only the connection option to the Cake console.
+  connection_args=()
+  for arg in "$@"; do
+    case "$arg" in
+      --connection=*) connection_args+=("$arg") ;;
+    esac
+  done
+  run_ps cakephp migrations migrate "${connection_args[@]}" || exit 1
+  run_ps cakephp migrations -n status "${connection_args[@]}" || exit 1
 fi
 check_log "$LOG"
