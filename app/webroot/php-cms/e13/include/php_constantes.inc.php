@@ -34,7 +34,7 @@ if (!isset($_ENV['registreConstantes']) && ! defined('registreConstantes')) {
         }
         /* les clefs de TEST eventuellement */
         $local = "TEST_";
-        $constantes = $registre->constantes_ini;
+        $constantes = $registre->getConstantesIni();
         $define = array();
         foreach ($constantes as $key => $val) {
                 $key_type = substr($key, 0, strlen($local));
@@ -57,7 +57,9 @@ if (!isset($_ENV['registreConstantes']) && ! defined('registreConstantes')) {
                 $define[$key] = $e;
         }
         foreach ($define as $key => $value) {
-                define($key, $value);
+                if (!defined($key)) {
+                        define($key, $value);
+                }
         }
 }
 ?>

@@ -226,6 +226,11 @@ if (!isset($_ENV['registreFichiers'])) {
          * @see Index::__construct($selfScript)
          */
         function condor_error($errno, $errstr, $errfile, $errline) {
+                // Always journalise (php-fpm stderr / docker logs); display
+                // stays gated by ?debug/?warn/?verbose below, so production
+                // responses never expose paths or configuration details.
+                error_log("[php-cms] " . strError($errno) . ": " . $errstr
+                        . " in " . $errfile . " on line " . $errline);
                 $note = array(E_NOTICE, E_USER_NOTICE);
                 $ignore = array(E_COMPILE_WARNING, E_CORE_WARNING, E_DEPRECATED, E_RECOVERABLE_ERROR, E_USER_DEPRECATED, E_USER_WARNING, E_WARNING);
                 $errors = array(E_ERROR, E_USER_ERROR, E_ERROR, E_PARSE);
@@ -303,7 +308,7 @@ if (!isset($_ENV['registreFichiers'])) {
                   * @param bool $relative registre en chemins absolus par defaut, chemins relatifs TRUE. Recherche le dossier $cmsRoot depuis $selfScript.
                  */
 
-                public function __construct(View $view=NULL, $selfScript = __FILE__, $relative = false, $cmsRoot = __DIR__ . ds . '..' . ds . '..', $ds = ds, $force = false) {
+                public function __construct(\Cake\View\View $view=NULL, $selfScript = __FILE__, $relative = false, $cmsRoot = __DIR__ . ds . '..' . ds . '..', $ds = ds, $force = false) {
                         /**
                          * ERROR CHECKING enregistrement en session courante
                          */
@@ -393,6 +398,11 @@ if (!isset($_ENV['registreFichiers'])) {
                         } else {
                                 $out[$section . "__" . $nom] = noSlashEnd($this->sitemap_ini['default']['index']) . $uds . $nomFichier;
                         }
+                }
+
+                /** constantes.properties parsed bundle (read-only access for php_constantes.inc.php) */
+                public function getConstantesIni() {
+                        return $this->constantes_ini;
                 }
 
                 public function equals(Index $index) {
@@ -535,10 +545,13 @@ if (!isset($_ENV['registreFichiers'])) {
                         $filename = $folder . $iniName . $fileExt;
                         $localized = self::getLocalizedFile($folder, $iniName, $fileExt);
                         $ini = parse_ini_file($filename, true);
+                        if ($ini === false) {
+                                throw new RuntimeException("CMS configuration bundle not parsed: " . $filename);
+                        }
                         if ($filename !== $localized) {
                                 $ini_localized = parse_ini_file($localized, true);
-                                if (!$ini_localized) {
-                                        trigger_error($localized . " was not parsed.", E_USER_WARNING);
+                                if ($ini_localized === false) {
+                                        throw new RuntimeException("CMS configuration bundle not parsed: " . $localized);
                                 }
                                 $ini = array_replace_recursive($ini, $ini_localized);
                         }
