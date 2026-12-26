@@ -13,7 +13,7 @@ if [ ${#group} -eq 0 ]; then group="acake2php"; fi
 function create_www_path() {
   mkdir -p "$1"
   chmod -Rv 2770 "$1"
-  if [ "$(groups | grep "$group")" == "" ]; then
+  if ! groups | grep -qw "$group"; then
     printf "[WARN] %s\n" "no group named $group"  
   else
     chown -Rv :"$group" "$1"

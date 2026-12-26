@@ -42,6 +42,7 @@ EOF
   export TEST_MYSQL_DATABASE=${TEST_MYSQL_DATABASE:-'test'}
   export MASTER_PASSWORD=password
   if [ ${#verbose} -gt 0 ]; then
+    :
   fi
   export SERVER_NAME=${SERVER_NAME:-$(hostname)}
 fi

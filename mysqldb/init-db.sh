@@ -11,8 +11,10 @@ set -e
 for var in MYSQL_ROOT_PASSWORD MYSQL_USER MYSQL_PASSWORD MYSQL_DATABASE; do
   eval "value=\${$var:-}"
   if [ -z "$value" ]; then
-    echo "ERROR: $var is not set. Secrets must be provided at runtime" >&2
-    echo "as fleet variables before first boot; see README." >&2
+    {
+      echo "ERROR: $var is not set. Secrets must be provided at runtime"
+      echo "as fleet variables before first boot; see README."
+    } >&2
     exit 1
   fi
 done

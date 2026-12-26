@@ -38,7 +38,7 @@ if [ -z "${MASTER_PASSWORD_HASH:-}" ] && [ -n "${MASTER_PASSWORD:-}" ]; then
   if php -f app/webroot/php-cms/e13/etc/getHashPassword.php -- \
        -p "$MASTER_PASSWORD" -s "$salt" -f "$hash_file" >/dev/null 2>&1 \
      && [ -s "$hash_file" ]; then
-    MASTER_PASSWORD_HASH="$(cat "$hash_file")"
+    MASTER_PASSWORD_HASH="$(<"$hash_file")"
     export MASTER_PASSWORD_HASH
     echo "MASTER_PASSWORD_HASH derived from MASTER_PASSWORD at runtime."
   else
@@ -58,6 +58,7 @@ fi
 echo "Waiting for database at ${MYSQL_HOST}:${MYSQL_TCP_PORT} ..."
 db_ready=0
 for _ in $(seq 1 60); do
+  # shellcheck disable=SC2016 # single-quoted PHP code, $m is a PHP variable
   if php -r '
     $m = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"),
                      getenv("MYSQL_PASSWORD"), getenv("MYSQL_DATABASE"),

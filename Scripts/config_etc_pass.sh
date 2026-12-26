@@ -37,7 +37,7 @@ log_progress_msg "Master password auto configuration..."
 cd "${TOPDIR}/app/webroot/php-cms/e13/etc/" || exit 1
 log_progress_msg "Get hash from MASTER_PASSWORD..."
 php -f "getHashPassword.php" -- -p "$pass" -s "$hash" -f "$hash_file"
-MASTER_PASSWORD_HASH="$(cat "$hash_file")"
+MASTER_PASSWORD_HASH="$(<"$hash_file")"
 export MASTER_PASSWORD_HASH
 cd "$pwd" || exit 1
 log_success_msg "Done MASTER_PASSWORD_HASH was exported from $(pwd)/$hash_file"

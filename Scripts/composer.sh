@@ -17,6 +17,6 @@ elif [ ! -f "$composer" ]; then
 fi
 # shellcheck disable=SC2154
 log_success_msg "Composer [OK]"
-bash -c "${composer} --version"
+"$composer" --version
 #; update plugins and dependencies (composer install is good enough to check for updates)
-bash -c "${composer} $*"
+"$composer" "$@"

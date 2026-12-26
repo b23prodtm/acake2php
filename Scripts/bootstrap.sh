@@ -18,7 +18,8 @@ if [ ${#runner} -gt 0 ]; then
   else
    log_success_msg "PHPUnit [OK]"
   fi
-  printf "%s\n" "$($phpunit --version)"
+  printf "%s\n" "$("$phpunit" --version)"
   set -- "--runner" "$@"
 fi
+# shellcheck source=entrypoint.sh
 . "$TOPDIR/Scripts/entrypoint.sh" "$@"

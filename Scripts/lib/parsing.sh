@@ -33,18 +33,18 @@ parse_args_lazy() {
     #   Leaves positional args in "$@"
 
     # Temporary arrays
-    local _flags=""
-    local _opts=""
+    local -a _flags=()
+    local -a _opts=()
     # Read spec
     while read -r type var short long; do
         [ "$type" = "end" ] && break
 
         case "$type" in
             flag)
-                _flags="$_flags $short:$long:$var"
+                _flags+=( "$short:$long:$var" )
                 ;;
             option)
-                _opts="$_opts $short:$long:$var"
+                _opts+=( "$short:$long:$var" )
                 ;;
             *)
                 printf "parse_args: invalid spec line: %s\n" "$type" >&2
@@ -57,11 +57,11 @@ parse_args_lazy() {
     # printf "Options list: %s\n" "$_opts" >&2
 
     # Initialize all variables to empty/0
-    for entry in $_flags; do
+    for entry in "${_flags[@]}"; do
         var=${entry##*:}
         eval "$var=0"
     done
-    for entry in $_opts; do
+    for entry in "${_opts[@]}"; do
         var=${entry##*:}
         eval "$var=''"
     done
@@ -90,7 +90,7 @@ parse_args_lazy() {
 
         # Match flags
         matched=0
-        for entry in $_flags; do
+        for entry in "${_flags[@]}"; do
             short=${entry%%:*}
             rest=${entry#*:}
             long=${rest%%:*}
@@ -105,7 +105,7 @@ parse_args_lazy() {
         [ "$matched" -eq 1 ] && continue
 
         # Match options
-        for entry in $_opts; do
+        for entry in "${_opts[@]}"; do
             short=${entry%%:*}
             rest=${entry#*:}
             long=${rest%%:*}
