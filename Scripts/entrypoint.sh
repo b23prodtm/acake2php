@@ -63,7 +63,8 @@ elif [ "${create:-0}" -eq 1 ]; then
   #; cakephp shell
   log_daemon_msg "Migrating database 'cake migrations' ..."
   # shellcheck disable=SC2086
-  run_ps cakephp bake migration "$@"
+  # bake is require-dev, absent in production: create tables from schema
+  run_ps php "$TOPDIR/Scripts/create_tables.php" || exit 1
   # shellcheck disable=SC2086
   run_ps cakephp migrations -n status
 elif [ "${update:-0}" -eq 1 ]; then

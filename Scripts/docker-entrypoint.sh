@@ -66,8 +66,9 @@ fi
 
 # Wait for MariaDB, then run the schema migration that used to run (and
 # fail, without a database) at image build time. A migration failure is
-# logged but does not block php-fpm, so the site and its logs stay
-# reachable for diagnosis; fix the cause and restart the service.
+# fatal: starting php-fpm without tables only masks the failure
+# behind a broken site. Exit non-zero so the orchestrator restarts
+# the service and the failure stays visible in the logs.
 echo "Waiting for database at ${MYSQL_HOST}:${MYSQL_TCP_PORT} ..."
 db_ready=0
 for _ in $(seq 1 60); do
@@ -87,11 +88,13 @@ if [ "$db_ready" -eq 1 ]; then
   if ./migrate-database.sh --runner -i -u "${MIGRATE_OPTION:--v}"; then
     echo "Migration finished."
   else
-    echo "WARNING: database migration failed; starting php-fpm anyway." >&2
+    echo "ERROR: database migration failed; refusing to start php-fpm." >&2
     echo "Check the log above, fix the cause and restart this service." >&2
+    exit 1
   fi
 else
-  echo "WARNING: database not reachable after 120s; starting php-fpm anyway." >&2
+  echo "ERROR: database not reachable after 120s; refusing to start php-fpm." >&2
+  exit 1
 fi
 
 exec "$@"
