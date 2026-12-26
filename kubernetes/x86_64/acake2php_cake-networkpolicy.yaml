@@ -1,14 +1,15 @@
-apiVersion: extensions/v1beta1
+apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  creationTimestamp: null
-  name: acake2php_cake
+  name: acake2php-cake
 spec:
+  podSelector:
+    matchLabels:
+      io.kompose.network/acake2php_cake: "true"
+  policyTypes:
+  - Ingress
   ingress:
   - from:
     - podSelector:
         matchLabels:
           io.kompose.network/acake2php_cake: "true"
-  podSelector:
-    matchLabels:
-      io.kompose.network/acake2php_cake: "true"
