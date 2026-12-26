@@ -33,14 +33,44 @@ Based on [Balena engine](http://www.balena.io). See more about [NodeJs dependenc
 
 [![balena deploy button](https://www.balena.io/deploy.svg)](https://dashboard.balena-cloud.com/deploy?repoUrl=https://github.com/b23prodtm/acake2php)
 
-Define Environment Secrets: 
+### Balena deployment (one-click button)
 
-    - MYSQL_ROOT_PASSWORD=A-roOt!-Password
-    - MYSQL_USER=someUser
-    - MYSQL_PASSWORD=SomePassword
-    - MASTER_PASSWORD=AdminPassword
+The deploy button reads the root `docker-compose.yml` as-is: no
+`dockerfile:` field (balenaCloud resolves `Dockerfile.armv7hf` /
+`Dockerfile.aarch64` / `Dockerfile.amd64` in each service), no build
+secrets and no literal secret anywhere in the repository. The public
+device URL tunnels to port 80 (`httpd`); MariaDB (3306) and PHP-FPM
+(9001) are bound to 127.0.0.1 only.
 
-MASTER_PASSWORD_HASH as described further in this file.
+Deploy to an **existing fleet whose name and architecture you have
+confirmed first** (never create a fleet for this without deciding it).
+**Before the device first boots**, set these secret **fleet environment
+variables** in balenaCloud (the compose file only carries empty
+defaults, and `php-fpm` refuses to start while a required one is empty):
+
+| Variable | Purpose |
+| --- | --- |
+| `MYSQL_ROOT_PASSWORD` | MariaDB root password (also used by balena-storage backups) |
+| `MYSQL_PASSWORD` | Application database user password |
+| `CAKEPHP_SECURITY_SALT` | CakePHP security salt (long random string) |
+| `CAKEPHP_SECURITY_CIPHER_SEED` | CakePHP cipher seed (digits) |
+| `SECURITY_SALT` | CakePHP 3 salt; if unset, `CAKEPHP_SECURITY_SALT` is reused |
+| `MASTER_PASSWORD_HASH` | php-cms administrator password hash (preferred, see below) |
+| `MASTER_PASSWORD` | Alternative: plain admin password, hashed at container start |
+
+Non-secret defaults (`MYSQL_DATABASE`/`MYSQL_USER` = `Acake2php`,
+`MYSQL_HOST=db`, debug off) are in `balena.yml` / `docker-compose.yml`
+and can be overridden as fleet variables too.
+
+On first boot the MariaDB entrypoint creates the database/user from the
+fleet variables, then the `php-fpm` entrypoint
+(`Scripts/docker-entrypoint.sh`) waits for the database and runs the
+schema migration at runtime. Nothing secret is baked into any image.
+
+For local/CI runs use `docker-compose.<arch>` (generated from
+`docker-compose.template` by the balena-cloud-apps CLI route), which
+keeps the `dockerfile:`/`env_file` fields and reads the same variables
+from your shell environment instead of fleet variables.
 
 Softwares
 ---------
@@ -106,7 +136,7 @@ To sign in with staff rights, at http://localhost/admin/index.php, somebody need
 
     ./configure.sh -p <password> -s <hash>
 
-To regenerate or read the current password hash again, simply browse to `http://localhost/php-cms/e13/etc/getHashPassword.php` or use php:
+Generate the hash locally with php (do not use the web form on a deployed site: it would send the password over the network):
 
     php app/webroot/php-cms/e13/etc/getHashPassword.php -p password -s SomeSalt -f output.txt
 

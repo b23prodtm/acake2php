@@ -1,6 +1,8 @@
 # User specific & automatically generated files #
 #################################################
 master_password_hash
+.balena/secrets/*
+!.balena/secrets/.gitkeep
 !Dockerfile.*
 !docker-compose.*
 *.sed

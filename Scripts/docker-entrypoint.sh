@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# php-fpm container entrypoint: runtime configuration from environment
+# variables only (fleet variables on balenaCloud). No secret is baked into
+# the image and none is printed here; only variable NAMES are reported.
+set -u
+TOPDIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$TOPDIR" || exit 1
+
+# CakePHP 3 (Config/app_local.php) reads SECURITY_SALT while the legacy
+# Config/core.php reads CAKEPHP_SECURITY_SALT: accept either, export both.
+: "${SECURITY_SALT:=${CAKEPHP_SECURITY_SALT:-}}"
+: "${CAKEPHP_SECURITY_SALT:=${SECURITY_SALT:-}}"
+export SECURITY_SALT CAKEPHP_SECURITY_SALT
+: "${MYSQL_HOST:=db}"
+: "${MYSQL_TCP_PORT:=3306}"
+export MYSQL_HOST MYSQL_TCP_PORT
+
+missing=""
+for var in MYSQL_DATABASE MYSQL_USER MYSQL_PASSWORD MYSQL_ROOT_PASSWORD \
+           CAKEPHP_SECURITY_SALT CAKEPHP_SECURITY_CIPHER_SEED; do
+  [ -z "${!var:-}" ] && missing="$missing $var"
+done
+if [ -n "$missing" ]; then
+  echo "ERROR: missing required runtime environment variables:$missing" >&2
+  echo "Set them as fleet variables in balenaCloud (or in your local .env" >&2
+  echo "for docker compose) before first boot; see README. Refusing to" >&2
+  echo "start with empty/default secrets." >&2
+  exit 1
+fi
+
+# Administrator (php-cms) password: prefer a precomputed MASTER_PASSWORD_HASH
+# fleet variable; otherwise derive it once from MASTER_PASSWORD at runtime.
+# The hash is exported for constantes.properties ({MASTER_PASSWORD_HASH})
+# and never printed. Without either, the site runs but admin login is off.
+if [ -z "${MASTER_PASSWORD_HASH:-}" ] && [ -n "${MASTER_PASSWORD:-}" ]; then
+  hash_file="$(mktemp)"
+  salt="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-16)"
+  if php -f app/webroot/php-cms/e13/etc/getHashPassword.php -- \
+       -p "$MASTER_PASSWORD" -s "$salt" -f "$hash_file" >/dev/null 2>&1 \
+     && [ -s "$hash_file" ]; then
+    MASTER_PASSWORD_HASH="$(cat "$hash_file")"
+    export MASTER_PASSWORD_HASH
+    echo "MASTER_PASSWORD_HASH derived from MASTER_PASSWORD at runtime."
+  else
+    echo "WARNING: could not derive MASTER_PASSWORD_HASH; admin login disabled." >&2
+  fi
+  rm -f "$hash_file"
+  unset MASTER_PASSWORD
+elif [ -z "${MASTER_PASSWORD_HASH:-}" ]; then
+  echo "WARNING: neither MASTER_PASSWORD_HASH nor MASTER_PASSWORD is set;" >&2
+  echo "the site will run but php-cms admin login is disabled." >&2
+fi
+
+# Wait for MariaDB, then run the schema migration that used to run (and
+# fail, without a database) at image build time. A migration failure is
+# logged but does not block php-fpm, so the site and its logs stay
+# reachable for diagnosis; fix the cause and restart the service.
+echo "Waiting for database at ${MYSQL_HOST}:${MYSQL_TCP_PORT} ..."
+db_ready=0
+for _ in $(seq 1 60); do
+  if php -r '
+    $m = @new mysqli(getenv("MYSQL_HOST"), getenv("MYSQL_USER"),
+                     getenv("MYSQL_PASSWORD"), getenv("MYSQL_DATABASE"),
+                     (int) getenv("MYSQL_TCP_PORT"));
+    exit($m->connect_errno ? 1 : 0);' 2>/dev/null; then
+    db_ready=1
+    break
+  fi
+  sleep 2
+done
+if [ "$db_ready" -eq 1 ]; then
+  echo "Database reachable; running migration (first boot creates tables)."
+  if ./migrate-database.sh --runner -i -u "${MIGRATE_OPTION:--v}"; then
+    echo "Migration finished."
+  else
+    echo "WARNING: database migration failed; starting php-fpm anyway." >&2
+    echo "Check the log above, fix the cause and restart this service." >&2
+  fi
+else
+  echo "WARNING: database not reachable after 120s; starting php-fpm anyway." >&2
+fi
+
+exec "$@"

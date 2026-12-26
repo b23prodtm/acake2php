@@ -39,9 +39,7 @@ end
 EOF
 if [ "$verbose" -gt 0 ]; then
   text=("" \
-  "Passed params : $0 ${saved[*]}" \
-  "and environment VARIABLES:" \
-  "$(export -p | grep "DATABASE\|MYSQL|PASSWORD")" \
+  "Verbose mode (arguments and environment values not printed: secrets)" \
   "")
   log_daemon_msg "$(printf "%s\n" "${text[@]}")"
   cx_args="${cx_args} -v"

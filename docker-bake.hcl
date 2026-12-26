@@ -45,15 +45,8 @@ target "db" {
   args = {
     PUID = "1000"
     PGID = "1000"
-  }
-  secret = [
-    "id=mysql_root_password,src=.balena/secrets/secret_mysql_root_password",
-    "id=mysql_user,src=.balena/secrets/secret_mysql_user",
-    "id=mysql_password,src=.balena/secrets/secret_mysql_password",
-    "id=mysql_database,src=.balena/secrets/secret_mysql_database",
-    "id=master_password,src=.balena/secrets/secret_master_password",
-  ]
 }
+  }
 
 target "php-fpm" {
   context    = "."
@@ -71,15 +64,8 @@ target "php-fpm" {
     MYPHPCMS_DIR = "app/webroot/php-cms"
     MYPHPCMS_LOG = "app/tmp/logs"
     HTDOCS       = "/var/www/cakephp"
-  }
-  secret = [
-    "id=mysql_root_password,src=.balena/secrets/secret_mysql_root_password",
-    "id=mysql_user,src=.balena/secrets/secret_mysql_user",
-    "id=mysql_password,src=.balena/secrets/secret_mysql_password",
-    "id=mysql_database,src=.balena/secrets/secret_mysql_database",
-    "id=master_password,src=.balena/secrets/secret_master_password"
-  ]
 }
+  }
 
 target "httpd" {
   context    = "httpd"
@@ -95,7 +81,7 @@ target "httpd" {
     PUID   = "1000"
     PGID   = "1000"
     HTDOCS = "/var/www/cakephp"
-  }
+}
 }
 
 target "balena-storage" {

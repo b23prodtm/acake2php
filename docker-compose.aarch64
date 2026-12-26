@@ -1,11 +1,10 @@
-#version: "2.4"
 services:
   db:
     build:
       x-bake:
         platforms:
           - linux/arm64
-        tags: 
+        tags:
           - ${DOCKER_ORG}/mysqldb:latest
           - ${DOCKER_ORG}/mysqldb:${BAKE_TAG}
       context: mysqldb
@@ -15,15 +14,18 @@ services:
         PGID: 1000
     image: betothreeprod/mysqldb:latest
     environment:
-# ignored if MYSQL_ROOT_PASSWORD is available on build time
-      MYSQL_RANDOM_ROOT_PASSWORD: yes
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
+      MYSQL_DATABASE: Acake2php
+      MYSQL_USER: Acake2php
+      MYSQL_HOST: db
       TZ: Europe/Paris
     volumes:
       - localtime:/etc/localtime:ro
       - db-data:/config
       - db-socket:/var/run/mysqld
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     restart: unless-stopped
     networks:
       - cake
@@ -53,16 +55,27 @@ services:
       - common.env
       - aarch64.env
     environment:
-      CAKEPHP_DEBUG_LEVEL: "2"
-      COLLECT_COVERAGE: false
-      CAKEPHP_SECURITY_SALT: Word
-      CAKEPHP_SECURITY_CIPHER_SEED: 01234
+      DEBUG: "false"
+      CAKEPHP_DEBUG_LEVEL: "0"
+      COLLECT_COVERAGE: "false"
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: Acake2php
+      MYSQL_USER: Acake2php
+      MYSQL_HOST: db
+      MYSQL_TCP_PORT: "3306"
+      CAKEPHP_SECURITY_SALT: ${CAKEPHP_SECURITY_SALT:-}
+      CAKEPHP_SECURITY_CIPHER_SEED: ${CAKEPHP_SECURITY_CIPHER_SEED:-}
+      SECURITY_SALT: ${SECURITY_SALT:-}
+      MASTER_PASSWORD: ${MASTER_PASSWORD:-}
+      MASTER_PASSWORD_HASH: ${MASTER_PASSWORD_HASH:-}
     volumes:
       - localtime:/etc/localtime:ro
       - www:/var/www/cakephp
       - php-fpm:/usr/local/etc
     ports:
-      - "9001:9001"
+      - "127.0.0.1:9001:9001"
+    restart: unless-stopped
     networks:
       - cake
   httpd:
@@ -90,6 +103,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    restart: unless-stopped
     networks:
       - cake
   balena-storage:
@@ -104,18 +118,14 @@ services:
       dockerfile: Dockerfile.aarch64
     image: betothreeprod/balena-storage:latest
     privileged: true
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
     env_file:
       - common.env
       - aarch64.env
+    restart: unless-stopped
     networks:
       - cake
-# Docker-Compose >=3.4 only
-#    healthcheck:
-#      test: ["CMD", "/usr/src/scripts/backup-db.sh"]
-#      interval: 720h
-#      timeout: 10s
-#      retries: 3
-#      start_period: 30m
     volumes:
       - db-backup:/mnt/external-drives
 volumes:

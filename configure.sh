@@ -54,7 +54,7 @@ else
 fi
 if [ "$verbose" -gt 0 ]; then
     set -x
-    log_progress_msg "Passed params : ${BASH_SOURCE[*]} ${saved[*]}"
+    log_progress_msg "Verbose mode (arguments not printed: they may contain a password)"
 fi
 log_progress_msg "If the full set of the arguments exists, there won't be any prompt in the shell"
 if [ ${#password} -gt 0 ]; then
