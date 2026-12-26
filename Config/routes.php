@@ -67,6 +67,11 @@ Router::scope('/', function (RouteBuilder $routes) {
     /*
      * ...and connect the rest of 'Pages' controller's URLs.
      */
+    // /pages/display/<page> must not capture 'display' as the template
+    // path: display() renders implode('/', $path), so the wildcard
+    // below alone turned /pages/display/home into the missing
+    // Template/Pages/display/home.ctp. Keep /pages/<page> working too.
+    $routes->connect('/pages/display/*', ['controller' => 'Pages', 'action' => 'display']);
     $routes->connect('/pages/*', ['controller' => 'Pages', 'action' => 'display']);
 
     /*
