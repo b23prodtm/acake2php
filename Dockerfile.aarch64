@@ -105,6 +105,13 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin/ 
 # php-fpm configuration install
 COPY php-ini-overrides.ini /usr/local/etc/php/99-overrides.ini
 COPY etc/php-fpm.d /usr/local/etc/php-fpm.d
+# The official php image ships php-fpm.d/zz-docker.conf with
+# listen = 9000; it is parsed after www.conf and would override
+# our listen = 9001, so httpd's fcgi://php-fpm:9001 proxy got
+# connection refused while php-fpm reported ready on 9000.
+# Remove it (docker.conf is kept: logs to stdout, clear_env=no)
+# and assert the effective listen port at build time.
+RUN rm -f /usr/local/etc/php-fpm.d/zz-docker.conf
 
 # add dedicated user
 RUN addgroup -g $GUID acake2php \
@@ -144,6 +151,9 @@ RUN mkdir -p /usr/src/acake2php-app \
     && test -f /usr/src/acake2php-app/health.php
 RUN chmod 755 /usr/local/bin/acake2php-entrypoint \
     && test -x /usr/local/bin/docker-php-entrypoint
-RUN php-fpm -t
+# Assert the effective pool listen port (see zz-docker.conf note above):
+# httpd proxies fcgi://php-fpm:9001, so 9000 here means connection refused.
+RUN php-fpm -t \
+    && php-fpm -tt 2>&1 | grep -qx 'listen = 9001'
 ENTRYPOINT ["/usr/local/bin/acake2php-entrypoint"]
 CMD ["php-fpm", "-F"]
