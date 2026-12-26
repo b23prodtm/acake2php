@@ -30,7 +30,6 @@ services:
     networks:
       - cake
     env_file:
-      - common.env
       - aarch64.env
     labels:
       io.balena.features.dbus: "1"
@@ -52,7 +51,6 @@ services:
         HTDOCS: /var/www/cakephp
     image: betothreeprod/php-fpm:latest
     env_file:
-      - common.env
       - aarch64.env
     environment:
       DEBUG: "false"
@@ -94,7 +92,6 @@ services:
         HTDOCS: /var/www/cakephp
     image: betothreeprod/httpd:latest
     env_file:
-      - common.env
       - aarch64.env
     volumes:
       - localtime:/etc/localtime:ro
@@ -121,7 +118,6 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
     env_file:
-      - common.env
       - aarch64.env
     restart: unless-stopped
     networks:
