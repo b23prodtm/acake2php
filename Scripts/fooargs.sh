@@ -9,10 +9,14 @@ end
 EOF
   log_daemon_msg  "TEST MODE, $0...: $*"
   #; Common Environment profile
-  [[ ! -e .env || ! -e common.env ]] \
+  env_file=".env"
+  if [[ ! -e "$env_file" ]]; then
+    env_file="${BALENA_ARCH:-x86_64}.env"
+  fi
+  [[ ! -e "$env_file" || ! -e common.env ]] \
   && printf "Missing environment configuration, please run ./deploy.sh %s --nobuild first." "$(arch)" \
   && exit 1
-  eval "$(cat .env common.env | awk 'BEGIN{ FS="\n" }{ print "export " $1 }')"
+  eval "$(cat "$env_file" common.env | awk 'BEGIN{ FS="\n" }{ print "export " $1 }')"
   #; To change  Model/Datasource/Database
   export DB=${DB:-Mysql}
   # Test units :
