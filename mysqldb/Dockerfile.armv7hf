@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+ARG SECONDARY_HUB
+ARG SECONDARY_TAG
+FROM ${SECONDARY_HUB:-linuxserver/mariadb}:${SECONDARY_TAG:-arm32v7-10.6.13}
+
+ARG PUID
+ENV PUID=${PUID:-0}
+ARG PGID
+ENV PGID=${PGID:-0}
+ARG MYSQL_HOST
+ENV MYSQL_HOST=${MYSQL_HOST:-'localhost'}
+ARG TZ
+ENV TZ=${TZ:-'Europe/Paris'}
+ARG MYSQL_BIND_ADDRESS
+ENV MYSQL_BIND_ADDRESS=${MYSQL_BIND_ADDRESS:-0.0.0.0}
+
+# No build-time secrets: MYSQL_* credentials are runtime environment
+# variables (fleet variables on balena). The MariaDB entrypoint creates
+# the root/user/database from them on first boot and init-db.sh (below)
+# grants access, also at runtime. mysql_secure_shell is kept for manual
+# use only; it needs a running server and is not run at build time.
+COPY . .
+
+COPY conf.d/my.cnf /etc/my.cnf.d/my.cnf
+RUN sed -i.bind "/bind-address/s/=.*$/= ${MYSQL_BIND_ADDRESS}/" /etc/my.cnf.d/my.cnf
+RUN sed -i.user "/user/s/=.*$/= ${USER}/" /etc/my.cnf.d/my.cnf
+
+RUN apk update \
+    && apk upgrade \
+    && apk add \
+      build-base \
+      expect \
+      xz \
+    mariadb-client \
+    && apk del build-base \
+    && rm -rf /var/cache/apk/*
+
+RUN chmod 1755 mysql_secure_shell
+
+# This script runs ONCE at first container start, using runtime env vars
+COPY init-db.sh /docker-entrypoint-initdb.d/init-db.sh
+RUN chmod 755 /docker-entrypoint-initdb.d/init-db.sh
+
+# Splash screen ;)
+RUN cat mariadb.ans
+
+VOLUME /var/run/mysqld

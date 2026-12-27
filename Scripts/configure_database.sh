@@ -7,14 +7,18 @@ sqlversion="5.7"
 
 function make_migration() {
         [ "$#" -lt 1 ] && printf "Usage: %s <in-schemafile.php>" "${FUNCNAME[0]}" && exit 1
-	bash -c "php $TOPDIR/Scripts/schemaToMigration.php $1"
+	# cakephp/bake is require-dev and absent from the production
+	# (--no-dev) image, so "cake bake migration" cannot run at first
+	# boot. Create the tables directly from the schema instead;
+	# failure is fatal, never masked.
+	php "$TOPDIR/Scripts/create_tables.php" "$1" || return 1
 }
 
 while [[ "$#" -gt 0 ]]; do case $1 in
 	*.php|*.template)
 		schemafile=$1
 		file=$(echo "$schemafile" | cut -d . -f 1)
-		make_migration "$schemafile"
+		make_migration "$schemafile" || exit 1
 		;;
 	 *);;
 esac; shift; done

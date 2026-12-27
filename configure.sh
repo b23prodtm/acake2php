@@ -21,7 +21,10 @@ option group -g --group
 end
 EOF
 
-composer_args=( "-d" "$TOPDIR" "update" "--no-interaction" )
+# composer install (not update): reproducible from composer.lock, which is
+# pinned to the PHP 7.4 / CakePHP 3.10 era of the image (php:7.4.33-fpm).
+# A fresh update in 2026 resolves dev tools requiring PHP >= 8.2 and fails.
+composer_args=( "-d" "$TOPDIR" "install" "--no-interaction" )
 composer_nodev=( "--no-dev" )
 usage() {
   printf "%s\n" \
@@ -40,6 +43,7 @@ usage() {
   ""
 }
 saved=( "$@" )
+group_args=()
 if [ "$help" -gt 0 ]; then 
   usage
   exit 0
@@ -48,13 +52,13 @@ if [ ${#group} -gt 0 ]; then
   group_args=( "-g" "$group" )
 fi
 if [ "$dev" -gt 0 ]; then
-  composer_args=( "${composer_args[@]}" "-W" )
+  : # dev dependencies are installed by default
 else
   composer_args=( "${composer_args[@]}" "${composer_nodev[@]}" )
 fi
 if [ "$verbose" -gt 0 ]; then
     set -x
-    log_progress_msg "Passed params : ${BASH_SOURCE[*]} ${saved[*]}"
+    log_progress_msg "Verbose mode (arguments not printed: they may contain a password)"
 fi
 log_progress_msg "If the full set of the arguments exists, there won't be any prompt in the shell"
 if [ ${#password} -gt 0 ]; then
@@ -72,10 +76,13 @@ if [ "$migrate" -gt 0 ]; then
   shell_prompt "$TOPDIR/migrate-database.sh" "Step 2. Migrate database\n" "-Y" "$@"
 fi
 log_progress_msg "Setup paths and file permissions"
+# shellcheck source=Scripts/configure_path.sh
 . "$TOPDIR/Scripts/configure_path.sh" "${group_args[@]}"
 log_progress_msg "Filter templates"
+# shellcheck source=Scripts/cp_bkp_old.sh
 . "$TOPDIR/Scripts/cp_bkp_old.sh" "Config/" "app_local.template" "app_local.php"
 log_progress_msg "Download plugins and dependencies"
+# shellcheck source=Scripts/composer.sh
 . "$TOPDIR/Scripts/composer.sh" "${composer_args[@]}"
 log_progress_msg "Cake patches"
 patches "Config/core.php"

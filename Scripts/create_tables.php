@@ -1,0 +1,219 @@
+<?php
+/**
+ * Create the application tables directly from Config/Schema/AppSchema.
+ *
+ * Why not "cake bake migration"? cakephp/bake is a require-dev package
+ * and the production image installs composer dependencies with --no-dev,
+ * so the bake command does not exist at first boot ("Unknown command
+ * 'cake bake'") and no table was ever created. cakephp/migrations is in
+ * require, but there are no committed migration files to run either.
+ * Table creation at first boot must not depend on a dev-only code
+ * generator: this script reads the same schema definition and issues
+ * CREATE TABLE IF NOT EXISTS for every declared table.
+ *
+ * Connection settings come from the environment only
+ * (MYSQL_HOST/MYSQL_TCP_PORT/MYSQL_USER/MYSQL_PASSWORD/MYSQL_DATABASE);
+ * no credential is printed. Any failure exits non-zero.
+ */
+
+$root = dirname(__DIR__);
+$schemaFile = isset($argv[1]) && $argv[1] !== ''
+    ? $argv[1]
+    : $root . DIRECTORY_SEPARATOR . 'Config' . DIRECTORY_SEPARATOR
+        . 'Schema' . DIRECTORY_SEPARATOR . 'AppSchema.php';
+if (!is_file($schemaFile) && is_file($root . DIRECTORY_SEPARATOR . $schemaFile)) {
+    $schemaFile = $root . DIRECTORY_SEPARATOR . $schemaFile;
+}
+if (!is_file($schemaFile)) {
+    $template = $root . DIRECTORY_SEPARATOR . 'Config' . DIRECTORY_SEPARATOR
+        . 'Schema' . DIRECTORY_SEPARATOR . 'AppSchema.template';
+    if (is_file($template)) {
+        $schemaFile = $template;
+    } else {
+        fwrite(STDERR, "ERROR: schema file not found: $schemaFile\n");
+        exit(1);
+    }
+}
+
+require $root . DIRECTORY_SEPARATOR . 'Config' . DIRECTORY_SEPARATOR
+    . 'Schema' . DIRECTORY_SEPARATOR . 'CakeSchema.php';
+require $schemaFile;
+
+$host = getenv('MYSQL_HOST') ?: 'db';
+$port = (int)(getenv('MYSQL_TCP_PORT') ?: 3306);
+$user = getenv('MYSQL_USER');
+$password = getenv('MYSQL_PASSWORD');
+$database = getenv('MYSQL_DATABASE');
+if (!$user || !$database) {
+    fwrite(STDERR, "ERROR: MYSQL_USER and MYSQL_DATABASE must be set\n");
+    exit(1);
+}
+
+$conn = @new mysqli($host, $user, $password, $database, $port);
+if ($conn->connect_errno) {
+    fwrite(STDERR, 'ERROR: MariaDB connection failed: '
+        . $conn->connect_error . "\n");
+    exit(1);
+}
+
+function quoteIdent($name)
+{
+    return '`' . str_replace('`', '``', $name) . '`';
+}
+
+function columnSql($conn, $name, $attrs, $primaryColumns)
+{
+    $type = isset($attrs['type']) ? $attrs['type'] : 'string';
+    $length = isset($attrs['length']) ? $attrs['length'] : null;
+    switch ($type) {
+        case 'integer':
+            $sql = 'INT' . ($length ? '(' . (int)$length . ')' : '');
+            break;
+        case 'biginteger':
+            $sql = 'BIGINT' . ($length ? '(' . (int)$length . ')' : '');
+            break;
+        case 'string':
+            $sql = 'VARCHAR(' . ($length ? (int)$length : 255) . ')';
+            break;
+        case 'text':
+            $sql = 'TEXT';
+            break;
+        case 'decimal':
+            $sql = 'DECIMAL(' . ($length ? $length : '10,2') . ')';
+            break;
+        case 'float':
+            $sql = 'FLOAT';
+            break;
+        case 'boolean':
+            $sql = 'TINYINT(1)';
+            break;
+        case 'date':
+            $sql = 'DATE';
+            break;
+        case 'datetime':
+        case 'timestamp':
+            $sql = 'DATETIME';
+            break;
+        case 'binary':
+            $sql = 'BLOB';
+            break;
+        case 'mediumbinary':
+            $sql = 'MEDIUMBLOB';
+            break;
+        default:
+            fwrite(STDERR, "ERROR: unsupported column type '$type' "
+                . "for column '$name'\n");
+            exit(1);
+    }
+    if (!empty($attrs['unsigned'])) {
+        $sql .= ' UNSIGNED';
+    }
+    $isPrimary = in_array($name, $primaryColumns, true);
+    $nullable = !empty($attrs['null']) && !$isPrimary;
+    $sql .= $nullable ? ' NULL' : ' NOT NULL';
+    if (!empty($attrs['autoIncrement'])) {
+        $sql .= ' AUTO_INCREMENT';
+    } elseif (array_key_exists('default', $attrs)) {
+        $default = $attrs['default'];
+        if ($default === null) {
+            if ($nullable) {
+                $sql .= ' DEFAULT NULL';
+            }
+        } elseif (is_numeric($default)
+            && in_array($type, ['integer', 'biginteger', 'decimal', 'float', 'boolean'], true)
+        ) {
+            $sql .= ' DEFAULT ' . $default;
+        } else {
+            $sql .= " DEFAULT '" . $conn->real_escape_string((string)$default) . "'";
+        }
+    }
+    return quoteIdent($name) . ' ' . $sql;
+}
+
+$schema = new Config\Schema\AppSchema();
+$reflect = new ReflectionObject($schema);
+$created = [];
+foreach ($reflect->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+    $table = $property->getName();
+    $definition = $property->getValue($schema);
+    if (!is_array($definition) || $table === 'file') {
+        continue;
+    }
+    $indexes = isset($definition['indexes']) && is_array($definition['indexes'])
+        ? $definition['indexes'] : [];
+    $params = isset($definition['tableParameters'])
+        && is_array($definition['tableParameters'])
+        ? $definition['tableParameters'] : [];
+
+    $primaryColumns = [];
+    if (isset($indexes['PRIMARY']['column'])) {
+        $primaryColumns = (array)$indexes['PRIMARY']['column'];
+    } else {
+        foreach ($definition as $field => $attrs) {
+            if (is_array($attrs) && isset($attrs['key'])
+                && $attrs['key'] === 'primary'
+            ) {
+                $primaryColumns[] = $field;
+            }
+        }
+    }
+
+    $parts = [];
+    foreach ($definition as $field => $attrs) {
+        if ($field === 'indexes' || $field === 'tableParameters'
+            || !is_array($attrs)
+        ) {
+            continue;
+        }
+        $parts[] = columnSql($conn, $field, $attrs, $primaryColumns);
+    }
+    if ($primaryColumns) {
+        $parts[] = 'PRIMARY KEY ('
+            . implode(', ', array_map('quoteIdent', $primaryColumns)) . ')';
+    }
+    foreach ($indexes as $indexName => $index) {
+        if ($indexName === 'PRIMARY' || !isset($index['column'])) {
+            continue;
+        }
+        $columns = (array)$index['column'];
+        $name = substr($table . '_' . implode('_', $columns) . '_idx', 0, 64);
+        $parts[] = (!empty($index['unique']) ? 'UNIQUE KEY ' : 'KEY ')
+            . quoteIdent($name) . ' ('
+            . implode(', ', array_map('quoteIdent', $columns)) . ')';
+    }
+
+    $engine = isset($params['engine']) ? $params['engine'] : 'InnoDB';
+    $charset = isset($params['charset']) ? $params['charset'] : 'utf8';
+    $collate = isset($params['collate']) ? $params['collate'] : 'utf8_general_ci';
+    $sql = 'CREATE TABLE IF NOT EXISTS ' . quoteIdent($table)
+        . ' (' . implode(', ', $parts) . ')'
+        . ' ENGINE=' . $engine
+        . ' DEFAULT CHARSET=' . $charset
+        . ' COLLATE=' . $collate;
+    if (!$conn->query($sql)) {
+        fwrite(STDERR, "ERROR: creating table '$table' failed: "
+            . $conn->error . "\n");
+        exit(1);
+    }
+    $created[] = $table;
+}
+
+if (!$created) {
+    fwrite(STDERR, "ERROR: no table declared in $schemaFile\n");
+    exit(1);
+}
+
+// Verify, do not trust: every declared table must now exist.
+$result = $conn->query('SHOW TABLES');
+$existing = [];
+while ($row = $result->fetch_row()) {
+    $existing[] = $row[0];
+}
+$missing = array_diff($created, $existing);
+if ($missing) {
+    fwrite(STDERR, 'ERROR: tables still missing after creation: '
+        . implode(', ', $missing) . "\n");
+    exit(1);
+}
+echo 'Tables ready (' . count($created) . '): '
+    . implode(', ', $created) . "\n";

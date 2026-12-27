@@ -1,47 +1,41 @@
-#version: "2.4"
+# Balena one-click deploy file: read as-is by balenaCloud.
+# No dockerfile: field (balena resolves Dockerfile.<arch> per service:
+# Dockerfile.armv7hf / Dockerfile.aarch64 / Dockerfile.amd64), no x-bake,
+# no arch env_file, no docker secrets: block, no literal secret.
+# Set the secret variables below as fleet environment variables in
+# balenaCloud BEFORE first boot (empty defaults here); see README.
+# Local/CI runs use docker-compose.<arch> (from docker-compose.template).
+version: '2.1'
+
 services:
   db:
     build:
-      x-bake:
-        platforms:
-          - linux/arm64
-        tags: 
-          - ${DOCKER_ORG}/mysqldb:latest
-          - ${DOCKER_ORG}/mysqldb:${BAKE_TAG}
       context: mysqldb
-      dockerfile: Dockerfile.aarch64
       args:
         PUID: 1000
         PGID: 1000
     image: betothreeprod/mysqldb:latest
     environment:
-# ignored if MYSQL_ROOT_PASSWORD is available on build time
-      MYSQL_RANDOM_ROOT_PASSWORD: yes
+      MYSQL_ROOT_PASSWORD: ""
+      MYSQL_PASSWORD: ""
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-Acake2php}
+      MYSQL_USER: ${MYSQL_USER:-Acake2php}
+      MYSQL_HOST: db
       TZ: Europe/Paris
     volumes:
       - localtime:/etc/localtime:ro
       - db-data:/config
       - db-socket:/var/run/mysqld
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     restart: unless-stopped
     networks:
       - cake
-    env_file:
-      - common.env
-      - aarch64.env
     labels:
       io.balena.features.dbus: "1"
   php-fpm:
     build:
-      x-bake:
-        platforms:
-          - linux/arm64
-        tags:
-          - ${DOCKER_ORG}/php-fpm:latest
-          - ${DOCKER_ORG}/php-fpm:${BAKE_TAG}
       context: .
-      dockerfile: Dockerfile.aarch64
       args:
         PUID: 1000
         PGID: 1000
@@ -49,79 +43,67 @@ services:
         MYPHPCMS_LOG: app/tmp/logs
         HTDOCS: /var/www/cakephp
     image: betothreeprod/php-fpm:latest
-    env_file:
-      - common.env
-      - aarch64.env
     environment:
-      CAKEPHP_DEBUG_LEVEL: "2"
-      COLLECT_COVERAGE: false
-      CAKEPHP_SECURITY_SALT: Word
-      CAKEPHP_SECURITY_CIPHER_SEED: 01234
+      DEBUG: "false"
+      CAKEPHP_DEBUG_LEVEL: "0"
+      COLLECT_COVERAGE: "false"
+      MYSQL_PASSWORD: ""
+      MYSQL_ROOT_PASSWORD: ""
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-Acake2php}
+      MYSQL_USER: ${MYSQL_USER:-Acake2php}
+      MYSQL_HOST: db
+      MYSQL_TCP_PORT: "3306"
+      SERVER_NAME: ${SERVER_NAME:-acake2php.local}
+      CAKEPHP_SECURITY_SALT: ""
+      CAKEPHP_SECURITY_CIPHER_SEED: ""
+      SECURITY_SALT: ""
+      MASTER_PASSWORD: ""
+      MASTER_PASSWORD_HASH: ""
     volumes:
       - localtime:/etc/localtime:ro
       - www:/var/www/cakephp
-      - php-fpm:/usr/local/etc
     ports:
-      - "9001:9001"
+      - "127.0.0.1:9001:9001"
+    restart: unless-stopped
     networks:
       - cake
   httpd:
+    # php-fpm first: the shared www volume must be copy-up
+    # initialized from the application image, not from httpd.
+    depends_on:
+      - php-fpm
     build:
-      x-bake:
-        platforms:
-          - linux/arm64
-        tags:
-          - ${DOCKER_ORG}/httpd:latest
-          - ${DOCKER_ORG}/httpd:${BAKE_TAG}
       context: httpd
-      dockerfile: Dockerfile.aarch64
       args:
         PUID: 1000
         PGID: 1000
         HTDOCS: /var/www/cakephp
     image: betothreeprod/httpd:latest
-    env_file:
-      - common.env
-      - aarch64.env
     volumes:
       - localtime:/etc/localtime:ro
       - www:/var/www/cakephp
-      - apache2:/usr/local/apache2
     ports:
       - "80:80"
+      # Balena device HTTPS on host 443; local/CI per-arch compose
+      # files publish 8443:443 instead (runner 443 collision).
       - "443:443"
+    restart: unless-stopped
     networks:
       - cake
   balena-storage:
     build:
-      x-bake:
-        platforms:
-          - linux/arm64
-        tags:
-          - ${DOCKER_ORG}/balena-storage:latest
-          - ${DOCKER_ORG}/balena-storage:${BAKE_TAG}
       context: balena-storage
-      dockerfile: Dockerfile.aarch64
     image: betothreeprod/balena-storage:latest
     privileged: true
-    env_file:
-      - common.env
-      - aarch64.env
+    environment:
+      MYSQL_ROOT_PASSWORD: ""
+    restart: unless-stopped
     networks:
       - cake
-# Docker-Compose >=3.4 only
-#    healthcheck:
-#      test: ["CMD", "/usr/src/scripts/backup-db.sh"]
-#      interval: 720h
-#      timeout: 10s
-#      retries: 3
-#      start_period: 30m
     volumes:
       - db-backup:/mnt/external-drives
 volumes:
   www:
-  php-fpm:
-  apache2:
   hostapcache:
   db-data:
   db-socket:

@@ -1,6 +1,9 @@
 # User specific & automatically generated files #
 #################################################
 master_password_hash
+.env
+.balena/secrets/*
+!.balena/secrets/.gitkeep
 !Dockerfile.*
 !docker-compose.*
 *.sed
@@ -54,4 +57,3 @@ ehthumbs.db
 Thumbs.db
 nbproject/private/
 upgrade/
-package-lock.json

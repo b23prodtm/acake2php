@@ -238,10 +238,22 @@ jobs:
 
           # Load the built images into the kind cluster
           DOCKER_ORG_REAL="${DOCKER_ORG:-betothreeprod}"
-          for img in mysqldb php-fpm httpd balena-storage; do
-            kind load docker-image "${DOCKER_ORG_REAL}/${img}:ci-test" \
-              --name acake2php-ci 2>/dev/null || true
+          for img in mysqldb php-fpm httpd; do
+            docker tag "${DOCKER_ORG_REAL}/${img}:ci-test" "betothreeprod/${img}:latest"
+            kind load docker-image "betothreeprod/${img}:latest" --name acake2php-ci
           done
+
+      - name: Create Kubernetes secret from repository secrets
+        run: |
+          kubectl create secret generic acake2php-secrets \
+            --from-literal=MYSQL_DATABASE="${{ secrets.MYSQL_DATABASE || 'Acake2php' }}" \
+            --from-literal=MYSQL_USER="${{ secrets.MYSQL_USER || 'Acake2php' }}" \
+            --from-literal=MYSQL_PASSWORD="${{ secrets.MYSQL_PASSWORD }}" \
+            --from-literal=MYSQL_ROOT_PASSWORD="${{ secrets.MYSQL_ROOT_PASSWORD }}" \
+            --from-literal=CAKEPHP_SECURITY_SALT="ci-salt-value" \
+            --from-literal=CAKEPHP_SECURITY_CIPHER_SEED="01234" \
+            --from-literal=MASTER_PASSWORD="${{ secrets.MASTER_PASSWORD }}" \
+            --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Apply Kubernetes manifests (x86_64)
         run: |
@@ -252,14 +264,14 @@ jobs:
           kubectl wait pod \
             --selector=io.kompose.service=db \
             --for=condition=Ready \
-            --timeout=120s || kubectl get pods -A
+            --timeout=180s
 
       - name: Wait for acake2php pod to be ready
         run: |
           kubectl wait pod \
             --selector=io.kompose.service=acake2php \
             --for=condition=Ready \
-            --timeout=120s || kubectl get pods -A
+            --timeout=300s
 
       - name: Kubernetes service smoke test (port-forward)
         run: |
@@ -278,6 +290,9 @@ jobs:
         run: |
           kubectl get pods -A
           kubectl describe pods -A
+          kubectl logs -l io.kompose.service=db --tail=100 || true
+          kubectl logs -l io.kompose.service=acake2php -c php-fpm --tail=100 || true
+          kubectl logs -l io.kompose.service=acake2php -c httpd --tail=100 || true
 
       - name: Delete kind cluster
         if: always()

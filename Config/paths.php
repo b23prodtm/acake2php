@@ -42,12 +42,16 @@ if (!defined('APP_DIR')) {
 /*
  * Path to the application's directory.
  */
-define('APP', ROOT . DS . APP_DIR . DS);
+if (!defined('APP')) {
+    define('APP', ROOT . DS . APP_DIR . DS);
+}
 
 /*
  * Path to the config directory.
  */
-define('CONFIG', ROOT . DS . 'Config' . DS);
+if (!defined('CONFIG')) {
+    define('CONFIG', ROOT . DS . 'Config' . DS);
+}
 
 /*
  * File path to the webroot directory.
@@ -62,36 +66,54 @@ if (!defined('WWW_ROOT')) {
 /*
  * Path to the tests directory.
  */
-define('TESTS', APP . 'tests' . DS);
+if (!defined('TESTS')) {
+    define('TESTS', APP . 'tests' . DS);
+}
 
 /*
  * Path to the temporary files directory.
  */
-define('TMP', APP . 'tmp' . DS);
+if (!defined('TMP')) {
+    define('TMP', APP . 'tmp' . DS);
+}
 
 /*
  * Path to the logs directory.
  */
-define('LOGS', APP . 'logs' . DS);
+if (!defined('LOGS')) {
+    define('LOGS', APP . 'logs' . DS);
+}
 
 /*
  * Path to the cache files directory. It can be shared between hosts in a multi-server setup.
  */
-define('CACHE', TMP . 'cache' . DS);
+if (!defined('CACHE')) {
+    define('CACHE', TMP . 'cache' . DS);
+}
 
 /*
  * The absolute path to the "cake" directory, WITHOUT a trailing DS.
  *
  * CakePHP should always be installed with composer, so look there.
  */
-define('CAKE_CORE_INCLUDE_PATH', ROOT . DS . 'vendor' . DS . 'cakephp' . DS . 'cakephp');
+if (!defined('CAKE_CORE_INCLUDE_PATH')) {
+    define('CAKE_CORE_INCLUDE_PATH', ROOT . DS . 'vendor' . DS . 'cakephp' . DS . 'cakephp');
+}
 
 /*
  * Path to the cake directory.
  */
-define('CORE_PATH', CAKE_CORE_INCLUDE_PATH . DS);
-define('CAKE', CORE_PATH . 'src' . DS);
+if (!defined('CORE_PATH')) {
+    define('CORE_PATH', CAKE_CORE_INCLUDE_PATH . DS);
+}
+if (!defined('CAKE')) {
+    define('CAKE', CORE_PATH . 'src' . DS);
+}
 
 /* CMS root path */
-define('CMS_ROOT', WWW_ROOT . 'php-cms');
-define('CMS_INCLUDE_PATH', CMS_ROOT . DS . 'e13' . DS . 'include' . DS);
+if (!defined('CMS_ROOT')) {
+    define('CMS_ROOT', WWW_ROOT . 'php-cms');
+}
+if (!defined('CMS_INCLUDE_PATH')) {
+    define('CMS_INCLUDE_PATH', CMS_ROOT . DS . 'e13' . DS . 'include' . DS);
+}

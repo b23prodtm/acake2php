@@ -6,15 +6,10 @@ FROM node:20-alpine3.16 AS node-build
 WORKDIR /usr/local/project
 
 # Copy Node.js dependency files, Fixing global modules issue
-COPY package.json yarn.lock .yarnrc.yml ./
-COPY .yarn .yarn
+COPY package.json package-lock.json ./
 RUN apk add --no-cache nodejs npm \
- && npm install -g corepack \
- && corepack enable \
- && corepack prepare yarn@4 --activate \
- && corepack install -g yarn \
- && yarn install --immutable \
- && yarn cache clean
+ && npm ci --ignore-scripts \
+ && npm cache clean --force
 
 # Stage 2: Build PHP-FPM environment
 FROM php:7.4.33-fpm-alpine3.16
@@ -65,7 +60,7 @@ RUN apk del build-base \
 ARG DEBUG
 ENV DEBUG=${DEBUG:-0}
 ARG CAKEPHP_DEBUG_LEVEL
-ENV CAKEPHP_DEBUG_LEVEL=${CAKEPHP_DEBUG_LEVEL:-1}
+ENV CAKEPHP_DEBUG_LEVEL=${CAKEPHP_DEBUG_LEVEL:-0}
 ARG BALENA_MACHINE_NAME
 ENV BALENA_MACHINE_NAME=${BALENA_MACHINE_NAME:-raspberrypi3}
 ARG SECONDARY_HUB
@@ -110,6 +105,13 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin/ 
 # php-fpm configuration install
 COPY php-ini-overrides.ini /usr/local/etc/php/99-overrides.ini
 COPY etc/php-fpm.d /usr/local/etc/php-fpm.d
+# The official php image ships php-fpm.d/zz-docker.conf with
+# listen = 9000; it is parsed after www.conf and would override
+# our listen = 9001, so httpd's fcgi://php-fpm:9001 proxy got
+# connection refused while php-fpm reported ready on 9000.
+# Remove it (docker.conf is kept: logs to stdout, clear_env=no)
+# The effective listen port is printed at the end of the build.
+RUN rm -f /usr/local/etc/php-fpm.d/zz-docker.conf
 
 # add dedicated user
 RUN addgroup -g $GUID acake2php \
@@ -127,27 +129,30 @@ RUN chmod +x Scripts/*.sh *.sh \
     && git config --global user.name "B R T" \
     && git config --global --add safe.directory $PWD
 
-# These are now expected at RUNTIME only — no ARG, no default values baked in
-# They must be provided via: docker buildx build --secret id=mytoken,src=.balena/secrets/secret_mytoken
-RUN \
-### BEGIN DOCKER_BUILDKIT
-    --mount=type=secret,id=master_password \
-    --mount=type=secret,id=mysql_database \
-    --mount=type=secret,id=mysql_password \
-    --mount=type=secret,id=mysql_root_password \
-    --mount=type=secret,id=mysql_user \
-### END DOCKER_BUILDKIT
-    MASTER_PASSWORD=$(cat /run/secrets/master_password) \
-    MYSQL_DATABASE=$(cat /run/secrets/mysql_database) \
-    MYSQL_PASSWORD=$(cat /run/secrets/mysql_password) \
-    MYSQL_ROOT_PASSWORD=$(cat /run/secrets/mysql_root_password) \
-    MYSQL_USER=$(cat /run/secrets/mysql_user) \
-    ./configure.sh --runner -g acake2php -p ${MASTER_PASSWORD} -s "$(openssl rand -hex 4)" --dev \
-    && ./migrate-database.sh --runner -i -u ${MIGRATE_OPTION} \
-    && ./migrate-database.sh --runner -u ${MIGRATE_OPTION} --connection=test
+# No build-time secrets: configure.sh runs without a master password and
+# without the database (app_local.php reads MYSQL_*/SECURITY_* from the
+# runtime environment). Master-password hash + database migration happen
+# at container start in Scripts/docker-entrypoint.sh, from fleet/runtime
+# environment variables only.
+RUN ./configure.sh --runner -g acake2php --dev
 
 # As set in /etc/php-fpm.d/
 EXPOSE 9001
 
-RUN php-fpm -t
-CMD ["php-fpm", "-F"] 
+# Entrypoint outside the shared www volume: a named volume is
+# copy-up initialized by the first container mounting it, so an
+# entrypoint under /var/www/cakephp can be hidden if httpd is
+# created before php-fpm (exec: no such file at Start services).
+COPY Scripts/docker-entrypoint.sh /usr/local/bin/acake2php-entrypoint
+# Application stash outside the www volume, synced at start by
+# the entrypoint (see Scripts/docker-entrypoint.sh).
+RUN mkdir -p /usr/src/acake2php-app \
+    && cp -a ./. /usr/src/acake2php-app/ \
+    && test -f /usr/src/acake2php-app/health.php
+RUN chmod 755 /usr/local/bin/acake2php-entrypoint \
+    && test -x /usr/local/bin/docker-php-entrypoint
+# Print the effective pool listen port (see zz-docker.conf note above):
+# httpd proxies fcgi://php-fpm:9001, so 9000 here means connection refused.
+RUN php-fpm -t && { php-fpm -tt 2>&1 | grep -E 'listen' || true; }
+ENTRYPOINT ["/usr/local/bin/acake2php-entrypoint"]
+CMD ["php-fpm", "-F"]

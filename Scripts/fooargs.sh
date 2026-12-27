@@ -9,10 +9,14 @@ end
 EOF
   log_daemon_msg  "TEST MODE, $0...: $*"
   #; Common Environment profile
-  [[ ! -e .env || ! -e common.env ]] \
+  env_file=".env"
+  if [[ ! -e "$env_file" ]]; then
+    env_file="${BALENA_ARCH:-x86_64}.env"
+  fi
+  [[ ! -e "$env_file" || ! -e common.env ]] \
   && printf "Missing environment configuration, please run ./deploy.sh %s --nobuild first." "$(arch)" \
   && exit 1
-  eval "$(cat .env common.env | awk 'BEGIN{ FS="\n" }{ print "export " $1 }')"
+  eval "$(cat "$env_file" common.env | awk 'BEGIN{ FS="\n" }{ print "export " $1 }')"
   #; To change  Model/Datasource/Database
   export DB=${DB:-Mysql}
   # Test units :
@@ -23,7 +27,7 @@ EOF
   #             - Continuous Integration
   #               $ .circleci/build.sh
   #
-  if [ ${#docker} -gt 0 ]; then
+  if [ "${docker:-0}" -eq 1 ]; then
     export MYSQL_HOST=${MYSQL_HOST:-$(hostname)}
     export PGSQL_HOST=${MYSQL_HOST:-$(hostname)}
   fi
@@ -41,9 +45,8 @@ EOF
   #; To override, use shell parameter -tbase=<name> instead
   export TEST_MYSQL_DATABASE=${TEST_MYSQL_DATABASE:-'test'}
   export MASTER_PASSWORD=password
-  if [ ${#verbose} -gt 0 ]; then
-    echo "MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}"
-    echo "MYSQL_PASSWORD=${MYSQL_PASSWORD}"
+  if [ "${verbose:-0}" -eq 1 ]; then
+    :
   fi
   export SERVER_NAME=${SERVER_NAME:-$(hostname)}
 fi

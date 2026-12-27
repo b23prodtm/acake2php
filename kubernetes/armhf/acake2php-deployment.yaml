@@ -1,93 +1,125 @@
+# acake2php application pod: httpd + php-fpm sharing the www volume,
+# mirroring docker-compose (httpd proxies FCGI to php-fpm:9001, resolved
+# to 127.0.0.1 by hostAliases below, same pod; the php-fpm entrypoint syncs the application into the shared volume and
+# creates the tables on first boot). Secrets come from the
+# acake2php-secrets Secret, never from literals in this file; see
+# kubernetes/README.md. Images are the CI/bake images
+# betothreeprod/{httpd,php-fpm,mysqldb}:latest.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  annotations:
-    io.balena.features.dbus: "1"
-    kompose.cmd: kompose convert --controller deployment -o kubernetes/armhf/ -f docker-compose.armhf
-    kompose.version: 1.21.0 (992df58d8)
-  creationTimestamp: null
+  name: acake2php
   labels:
     io.kompose.service: acake2php
-  name: acake2php
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       io.kompose.service: acake2php
-  strategy:
-    type: Recreate
   template:
     metadata:
-      annotations:
-        io.balena.features.dbus: "1"
-        kompose.cmd: kompose convert --controller deployment -o kubernetes/armhf/
-          -f docker-compose.armhf
-        kompose.version: 1.21.0 (992df58d8)
-      creationTimestamp: null
       labels:
-        io.kompose.network/acake2php_cake: "true"
         io.kompose.service: acake2php
+        io.kompose.network/acake2php_cake: "true"
     spec:
+      # httpd and php-fpm share this pod: resolve php-fpm to loopback
+      # so FCGI stays local instead of hairpinning via ClusterIP.
+      hostAliases:
+      - ip: 127.0.0.1
+        hostnames:
+        - php-fpm
       containers:
-      - env:
-        - name: BALENA_MACHINE_NAME
-          value: raspberrypi3
-        - name: BALENA_PROJECTS
-          value: '(. ./mysqldb ./php-fpm ./httpd)
-            #(submodule primary'
-        - name: BALENA_PROJECTS_FLAGS
-          value: (IMG_TAG PRIMARY_HUB SECONDARY_HUB)
-        - name: CAKEPHP_DEBUG_LEVEL
-          value: "1"
-        - name: CAKEPHP_SECURITY_CIPHER_SEED
-          value: "01234"
-        - name: CAKEPHP_SECURITY_SALT
-          value: Word
-        - name: COLLECT_COVERAGE
-          value: "false"
-        - name: DATABASE_USER
-          value: root
+      - name: php-fpm
+        image: betothreeprod/php-fpm:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 9001
+        env:
         - name: BALENA_ARCH
           value: armhf
-        - name: HTTPD_LISTEN
-          value: '*:80'
-        - name: IMG_TAG
-          value: latest
-        - name: MYPHPCMS_DIR
-          value: app/webroot/php-cms
-        - name: MYPHPCMS_LOG
-          value: app/tmp/logs
-        - name: PGID
-          value: "1000"
-        - name: PRIMARY_HUB
-          value: betothreeprod/apache-php7
-        - name: PUID
-          value: "1000"
-        - name: SECONDARY_HUB
-          value: betothreeprod/mariadb-raspberrypi3
+        - name: DEBUG
+          value: "false"
+        - name: CAKEPHP_DEBUG_LEVEL
+          value: "0"
+        - name: COLLECT_COVERAGE
+          value: "false"
+        - name: MYSQL_HOST
+          value: db
+        - name: MYSQL_TCP_PORT
+          value: "3306"
         - name: SERVER_NAME
           value: acake2php.local
         - name: TZ
           value: Europe/Paris
-        image: betothreeprod/acake2php-raspberrypi3
-        imagePullPolicy: ""
-        name: acake2php
+        - name: MYSQL_DATABASE
+          valueFrom:
+            secretKeyRef:
+              name: acake2php-secrets
+              key: MYSQL_DATABASE
+        - name: MYSQL_USER
+          valueFrom:
+            secretKeyRef:
+              name: acake2php-secrets
+              key: MYSQL_USER
+        - name: MYSQL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: acake2php-secrets
+              key: MYSQL_PASSWORD
+        - name: MYSQL_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: acake2php-secrets
+              key: MYSQL_ROOT_PASSWORD
+        - name: CAKEPHP_SECURITY_SALT
+          valueFrom:
+            secretKeyRef:
+              name: acake2php-secrets
+              key: CAKEPHP_SECURITY_SALT
+        - name: CAKEPHP_SECURITY_CIPHER_SEED
+          valueFrom:
+            secretKeyRef:
+              name: acake2php-secrets
+              key: CAKEPHP_SECURITY_CIPHER_SEED
+        - name: MASTER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: acake2php-secrets
+              key: MASTER_PASSWORD
+              optional: true
+        volumeMounts:
+        - name: www
+          mountPath: /var/www/cakephp
+        readinessProbe:
+          tcpSocket:
+            port: 9001
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          failureThreshold: 24
+      - name: httpd
+        image: betothreeprod/httpd:latest
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 80
         - containerPort: 443
-        resources: {}
+        env:
+        - name: SERVER_NAME
+          value: acake2php.local
+        - name: TZ
+          value: Europe/Paris
         volumeMounts:
-        - mountPath: /var/www
-          name: acake2php-data
-        - mountPath: /var/run/mysqld
-          name: acake2php-db-socket
-      restartPolicy: Always
-      serviceAccountName: ""
+        - name: www
+          mountPath: /var/www/cakephp
+        readinessProbe:
+          httpGet:
+            path: /health.php
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          failureThreshold: 24
       volumes:
-      - name: acake2php-data
+      - name: www
         persistentVolumeClaim:
           claimName: acake2php-data
-      - name: acake2php-db-socket
-        persistentVolumeClaim:
-          claimName: acake2php-db-socket
-status: {}

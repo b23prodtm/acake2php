@@ -39,9 +39,7 @@ end
 EOF
 if [ "$verbose" -gt 0 ]; then
   text=("" \
-  "Passed params : $0 ${saved[*]}" \
-  "and environment VARIABLES:" \
-  "$(export -p | grep "DATABASE\|MYSQL|PASSWORD")" \
+  "Verbose mode (arguments and environment values not printed: secrets)" \
   "")
   log_daemon_msg "$(printf "%s\n" "${text[@]}")"
   cx_args="${cx_args} -v"
@@ -72,7 +70,10 @@ initialize() {
 	                . "${TOPDIR}/Scripts/cp_bkp_old.sh" "$TOPDIR" "$template" "${file}.php";;
 		*);;
 	esac; shift; done
-	rm -Rf "$TOPDIR/Config/Migrations/*"
+	# Quoted glob never expanded: remove generated migrations for real,
+	# then recreate the directory bake writes into.
+	rm -Rf "$TOPDIR/Config/Migrations"
+	mkdir -p "$TOPDIR/Config/Migrations"
 }
 #; export -f initialize
 

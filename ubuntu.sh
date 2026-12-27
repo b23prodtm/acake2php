@@ -11,6 +11,6 @@ fi
 #REV=https://raw.githubusercontent.com/StanAngeloff/vagrant-shell-scripts/master/ubuntu.sh
 REV=https://raw.githubusercontent.com/StanAngeloff/vagrant-shell-scripts/master/ubuntu.sh
 LNK=/usr/local/share/vagrant-shell-scripts/ubuntu.sh
-mkdir -p "$(dirname $LNK)"
-curl -sSL $REV -o $LNK
+mkdir -p "$(dirname "$LNK")"
+curl -sSL "$REV" -o "$LNK"
 bash "$LNK" "$@"
