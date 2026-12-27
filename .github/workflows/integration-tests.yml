@@ -291,8 +291,8 @@ jobs:
           kubectl get pods -A
           kubectl describe pods -A
           kubectl logs -l io.kompose.service=db --tail=100 || true
-          kubectl logs -l io.kompose.service=php-fpm --tail=100 || true
-          kubectl logs -l io.kompose.service=httpd --tail=100 || true
+          kubectl logs -l io.kompose.service=acake2php -c php-fpm --tail=100 || true
+          kubectl logs -l io.kompose.service=acake2php -c httpd --tail=100 || true
 
       - name: Delete kind cluster
         if: always()
