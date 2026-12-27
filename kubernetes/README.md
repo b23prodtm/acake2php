@@ -2,7 +2,7 @@
 
 Regenerated manifests mirroring the docker-compose stack: an
 `acake2php` pod (httpd + php-fpm sharing the `www` volume, httpd
-proxying FCGI to `php-fpm:9001`) and a `db` pod (MariaDB), for
+proxying FCGI to `php-fpm:9001`, resolved to 127.0.0.1 via hostAliases, same pod; the php-fpm Service remains for other pods) and a `db` pod (MariaDB), for
 `x86_64/` and `armhf/`. Images are the bake/CI images
 `betothreeprod/httpd:latest`, `betothreeprod/php-fpm:latest` and
 `betothreeprod/mysqldb:latest`.

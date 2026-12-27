@@ -1,6 +1,6 @@
 # acake2php application pod: httpd + php-fpm sharing the www volume,
-# mirroring docker-compose (httpd proxies FCGI to php-fpm:9001, the
-# php-fpm entrypoint syncs the application into the shared volume and
+# mirroring docker-compose (httpd proxies FCGI to php-fpm:9001, resolved
+# to 127.0.0.1 by hostAliases below, same pod; the php-fpm entrypoint syncs the application into the shared volume and
 # creates the tables on first boot). Secrets come from the
 # acake2php-secrets Secret, never from literals in this file; see
 # kubernetes/README.md. Images are the CI/bake images
@@ -24,6 +24,12 @@ spec:
         io.kompose.service: acake2php
         io.kompose.network/acake2php_cake: "true"
     spec:
+      # httpd and php-fpm share this pod: resolve php-fpm to loopback
+      # so FCGI stays local instead of hairpinning via ClusterIP.
+      hostAliases:
+      - ip: 127.0.0.1
+        hostnames:
+        - php-fpm
       containers:
       - name: php-fpm
         image: betothreeprod/php-fpm:latest
