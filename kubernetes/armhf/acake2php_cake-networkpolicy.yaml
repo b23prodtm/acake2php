@@ -9,7 +9,15 @@ spec:
   policyTypes:
   - Ingress
   ingress:
+  # Public web ports.
+  - ports:
+    - port: 80
+    - port: 443
+  # MariaDB and FCGI only from the stack's own pods.
   - from:
     - podSelector:
         matchLabels:
           io.kompose.network/acake2php_cake: "true"
+    ports:
+    - port: 3306
+    - port: 9001
