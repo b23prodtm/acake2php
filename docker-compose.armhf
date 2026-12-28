@@ -16,8 +16,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-Acake2php}
-      MYSQL_USER: ${MYSQL_USER:-Acake2php}
+      MYSQL_DATABASE: Acake2php
+      MYSQL_USER: Acake2php
       MYSQL_HOST: db
       TZ: Europe/Paris
     volumes:
@@ -58,8 +58,8 @@ services:
       COLLECT_COVERAGE: "false"
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-Acake2php}
-      MYSQL_USER: ${MYSQL_USER:-Acake2php}
+      MYSQL_DATABASE: Acake2php
+      MYSQL_USER: Acake2php
       MYSQL_HOST: db
       MYSQL_TCP_PORT: "3306"
       SERVER_NAME: ${SERVER_NAME:-acake2php.local}
@@ -129,6 +129,33 @@ services:
       - cake
     volumes:
       - db-backup:/mnt/external-drives
+  cloudflared:
+    # Optional Cloudflare Tunnel connector (outbound only, no port
+    # published). Local/CI: TUNNEL_TOKEN from the environment; empty =
+    # tunnel disabled, service waits idle. On balenaCloud set it as a
+    # dashboard variable scoped to the cloudflared service only.
+    # Public hostname route: http://httpd:80 (added last, see README).
+    depends_on:
+      - httpd
+    build:
+      x-bake:
+        platforms:
+          - linux/arm/v7
+        tags:
+          - ${DOCKER_ORG}/cloudflared:latest
+          - ${DOCKER_ORG}/cloudflared:${BAKE_TAG}
+      context: cloudflared
+      dockerfile: Dockerfile.armhf
+    image: betothreeprod/cloudflared:latest
+    env_file:
+      - armhf.env
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    mem_limit: 64m
+    mem_reservation: 32m
+    restart: unless-stopped
+    networks:
+      - cake
 volumes:
   www:
   hostapcache:

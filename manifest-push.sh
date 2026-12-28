@@ -21,7 +21,7 @@ BAKE_TAG="${BAKE_TAG:-latest}"
 ARCHES=("x86_64" "aarch64" "armhf")
 
 # The service image names built by docker-bake.hcl
-IMAGES=("mysqldb" "php-fpm" "httpd" "balena-storage")
+IMAGES=("mysqldb" "php-fpm" "httpd" "balena-storage" "cloudflared")
 
 arch_tag() {
   local arch="$1"

@@ -102,6 +102,25 @@ services:
       - cake
     volumes:
       - db-backup:/mnt/external-drives
+  cloudflared:
+    # Optional Cloudflare Tunnel connector (outbound only, no port
+    # published). Set TUNNEL_TOKEN as a balenaCloud dashboard variable
+    # scoped to this cloudflared service only (empty default here, no
+    # literal secret). Without a token the service waits idle and the
+    # site is unaffected. Public hostname route (Cloudflare dashboard,
+    # added last once the connector is healthy): http://httpd:80
+    depends_on:
+      - httpd
+    build:
+      context: cloudflared
+    image: betothreeprod/cloudflared:latest
+    environment:
+      TUNNEL_TOKEN: ""
+    mem_limit: 64m
+    mem_reservation: 32m
+    restart: unless-stopped
+    networks:
+      - cake
 volumes:
   www:
   hostapcache:
