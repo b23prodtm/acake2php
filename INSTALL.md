@@ -1,6 +1,6 @@
 ## Build the Docker VM images
 Docker :whale: VM or a remote fleet Balena/Kubernetes/etc.  
-A typical install script could look like the following script .circleci/config.yml
+Continuous integration runs in GitHub Actions (.github/workflows/build.yml).
 It will eventually run the container as the startup script succeeds.
 
 ## Quick VM Startup
@@ -34,8 +34,8 @@ Very few variables are defined by default. It provides host-container-server com
   		- MYSQL_DATABASE: aria_db
 		# Persistent ROOT connection credentials
 		- MYSQL_USER: maria
-                - MYSQL_USER_PASSWORD: Some-robust-Password
-		- MYSQL_ROOT_PASSWORD: SoMe-MorE-Robust-PAssWOrd!
+                - MYSQL_USER_PASSWORD: <set-in-dashboard>
+		- MYSQL_ROOT_PASSWORD: <set-in-dashboard>
 
 ## Some configuration. All variables may be changed to your needs:
       
@@ -54,7 +54,7 @@ Very few variables are defined by default. It provides host-container-server com
 
 		# Persistent USER connection credentials
 		- MYSQL_USER: maria
-		- MYSQL_PASSWORD: maria-abc
+		- MYSQL_PASSWORD: <set-in-dashboard>
   
 		# Run as a different user-group space ($ id -g $USER)
 		- PGID: 0
@@ -67,12 +67,12 @@ Very few variables are defined by default. It provides host-container-server com
 		# MariaDB Timezone
 		- TZ: Europe/Paris
 
-## Circle CI
+## GitHub Actions
 Developer build continuous integration
-The current project is a full PHP (CakePHP) with MySQL (MariaDB) container for Docker-CE, or even a ```Dockerfile``` compatible container interface. We choose Circle CI because it's able to achieve full remote tests with docker :whale: before we deploy to a devices swarm. It actually can run on self hosted runners and remote runnners from .circle/config.yml configuration file presets.
+The current project is a full PHP (CakePHP) with MySQL (MariaDB) container for Docker-CE, or even a ```Dockerfile``` compatible container interface. GitHub Actions runs the remote build and integration tests before deployment to a device fleet.
 
 ### [developers] Update the Docker deployment image
-A. Fork the master repository (development branch).
+A. Fork the repository (main branch).
     
     npm ci --ignore-scripts
 

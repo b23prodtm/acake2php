@@ -25,7 +25,7 @@ EOF
   #             - Built-in cake Console
   #               $ ./test_cake.sh
   #             - Continuous Integration
-  #               $ .circleci/build.sh
+  #               GitHub Actions: .github/workflows/build.yml
   #
   if [ "${docker:-0}" -eq 1 ]; then
     export MYSQL_HOST=${MYSQL_HOST:-$(hostname)}
@@ -36,15 +36,15 @@ EOF
   export MYSQL_TCP_PORT=${MYSQL_TCP_PORT:-'3306'}
   export MYSQL_USER=${MYSQL_USER:-'maria'}
   #; To override, use shell parameter -t <password> instead
-  export MYSQL_PASSWORD=${MYSQL_PASSWORD:-'maria-abc'}
+  export MYSQL_PASSWORD=${MYSQL_PASSWORD:-}
   export MYSQL_DATABASE=${MYSQL_DATABASE:-'aria_db'}
   #; To override, use shell parameter -dbase=<name> instead
   export MYSQL_ROOT_USER=${MYSQL_ROOT_USER:-'root'}
   #; To override, shell parameter -p=<password> instead
-  export MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-'mariadb'}
+  export MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-}
   #; To override, use shell parameter -tbase=<name> instead
   export TEST_MYSQL_DATABASE=${TEST_MYSQL_DATABASE:-'test'}
-  export MASTER_PASSWORD=password
+  export MASTER_PASSWORD=${MASTER_PASSWORD:-}
   if [ "${verbose:-0}" -eq 1 ]; then
     :
   fi
