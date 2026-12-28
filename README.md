@@ -13,6 +13,7 @@
     + [Common Issues](FAQ.md#common-issues)
     + [Build Platform](#build-platform)
     + [Docker Hub](#docker-hub)
+    + [Cloudflare Tunnel](#cloudflare-tunnel-optional-public-hostname)
     + [Cookies](#cookies)
     + [License](#license)
 
@@ -91,6 +92,38 @@ For local/CI runs use `docker-compose.<arch>` (generated from
 `docker-compose.template` by the balena-cloud-apps CLI route), which
 keeps the `dockerfile:`/`env_file` fields and reads the same variables
 from your shell environment instead of fleet variables.
+
+Cloudflare Tunnel (optional public hostname)
+--------------------------------------------
+The optional `cloudflared` service runs the official Cloudflare Tunnel
+connector (pinned binary `2026.12.2`, SHA256-verified at build time; the
+official `cloudflare/cloudflared` image has no ARMv7 variant, so this
+repository builds its own Alpine image around the official
+`cloudflared-linux-armhf` binary for armv7hf devices, with
+`linux-arm64` / `linux-amd64` binaries for aarch64 / x86_64). It only
+dials out to Cloudflare: no inbound port is opened on the device or the
+router, and the service publishes no port. The site keeps working
+without it (balena public device URL, port 80).
+
+1. In Cloudflare Zero Trust, create a tunnel (connector type:
+   Cloudflared) for the public hostname (for example
+   `www.b23prodtm.info`).
+2. Copy its tunnel token into the balenaCloud dashboard as the
+   `TUNNEL_TOKEN` variable, **scoped to the `cloudflared` service only**
+   (fleet + service, or device + service). It is not a fleet-wide
+   variable for all services, it is never committed to this repository
+   (the root `docker-compose.yml` only carries the empty literal
+   default `TUNNEL_TOKEN: ""`), and it must never be printed in logs:
+   anyone holding it can run the tunnel. `cloudflared` reads it from
+   its environment; it is never passed on the command line.
+3. Deploy (deploy button or CLI route) and check the `cloudflared`
+   service logs: with no token it logs that the tunnel is disabled and
+   waits idle (no crash loop), so local runs, CI and the homepage are
+   unaffected; with a token it connects to Cloudflare.
+4. Only once the connector is healthy, add the public hostname route in
+   Cloudflare **last**: `www.b23prodtm.info` -> `http://httpd:80` (the
+   `httpd` service name and container port on the compose `cake`
+   network), then test the public homepage.
 
 Softwares
 ---------

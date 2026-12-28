@@ -16,20 +16,20 @@ variable "BALENA_ARCH" {
 
 # Default group: all services for the selected BALENA_ARCH
 group "default" {
-  targets = ["db", "php-fpm", "httpd", "balena-storage"]
+  targets = ["db", "php-fpm", "httpd", "balena-storage", "cloudflared"]
 }
 
 # Per-architecture groups used by the multi-arch CI workflow
 group "armhf" {
-  targets = ["db", "php-fpm", "httpd", "balena-storage"]
+  targets = ["db", "php-fpm", "httpd", "balena-storage", "cloudflared"]
 }
 
 group "aarch64" {
-  targets = ["db", "php-fpm", "httpd", "balena-storage"]
+  targets = ["db", "php-fpm", "httpd", "balena-storage", "cloudflared"]
 }
 
 group "x86_64" {
-  targets = ["db", "php-fpm", "httpd", "balena-storage"]
+  targets = ["db", "php-fpm", "httpd", "balena-storage", "cloudflared"]
 }
 
 target "db" {
@@ -94,4 +94,16 @@ target "balena-storage" {
   ]
   cache-from = ["type=gha,scope=balena-storage-${BALENA_ARCH}"]
   cache-to   = ["type=gha,scope=balena-storage-${BALENA_ARCH},mode=max"]
+}
+
+target "cloudflared" {
+  context    = "cloudflared"
+  dockerfile = "Dockerfile.${BALENA_ARCH}"
+  platforms  = ["${PLATFORM}"]
+  tags       = [
+    "${DOCKER_ORG}/cloudflared:${BAKE_TAG}",
+    equal(BAKE_TAG, "latest") ? "" : "${DOCKER_ORG}/cloudflared:latest"
+  ]
+  cache-from = ["type=gha,scope=cloudflared-${BALENA_ARCH}"]
+  cache-to   = ["type=gha,scope=cloudflared-${BALENA_ARCH},mode=max"]
 }

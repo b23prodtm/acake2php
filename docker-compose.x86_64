@@ -129,6 +129,33 @@ services:
       - cake
     volumes:
       - db-backup:/mnt/external-drives
+  cloudflared:
+    # Optional Cloudflare Tunnel connector (outbound only, no port
+    # published). Local/CI: TUNNEL_TOKEN from the environment; empty =
+    # tunnel disabled, service waits idle. On balenaCloud set it as a
+    # dashboard variable scoped to the cloudflared service only.
+    # Public hostname route: http://httpd:80 (added last, see README).
+    depends_on:
+      - httpd
+    build:
+      x-bake:
+        platforms:
+          - linux/amd64
+        tags:
+          - ${DOCKER_ORG}/cloudflared:latest
+          - ${DOCKER_ORG}/cloudflared:${BAKE_TAG}
+      context: cloudflared
+      dockerfile: Dockerfile.x86_64
+    image: betothreeprod/cloudflared:latest
+    env_file:
+      - x86_64.env
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    mem_limit: 64m
+    mem_reservation: 32m
+    restart: unless-stopped
+    networks:
+      - cake
 volumes:
   www:
   hostapcache:
