@@ -179,7 +179,8 @@ if (!isset($_ENV['ClassePage'])) {
                         $t->setContenu_Cellule(0, 0, filter_input(INPUT_SERVER, 'SERVER_SIGNATURE') .
                         "Icons made by " . HTML_lien("https://www.freepik.com", "Freepik") .
                         " from " . HTML_lien("https://www.flaticon.com/","www.flaticon.com"));
-                        $t->setContenu_Cellule(0, 1, "&copy; " . $this->r->lang("copyYear") . " " . filter_input(INPUT_SERVER, 'SERVER_NAME'));
+                        $t->setContenu_Cellule(0, 1, "&copy; " . $this->r->lang("copyYear") . " " . filter_input(INPUT_SERVER, 'SERVER_NAME')
+                        . "<br><button type='button' data-cc='show-preferencesModal'>Gérer mes cookies</button>");
                         $t->setContenu_Cellule(0, 2, HTML_lien("mailto:" . $this->r->lang("mailto"), $this->r->lang("mailtoLabel")));
                         return $t->fin();
                 }
@@ -384,16 +385,37 @@ if (!isset($_ENV['ClassePage'])) {
                         $this->ajouterContenu($s, 'console');
                 }
 
+                /** Vrai seulement si le visiteur a accepté la catégorie
+                  * « publicite » de CookieConsent (cookie cc_cookie, choix
+                  * conservé 6 mois). Sans choix, ou après retrait de
+                  * l'accord, aucun encart publicitaire n'est rendu :
+                  * aucun script Google n'est chargé avant accord. */
+                function consentementPublicite() {
+                        if (!isset($_COOKIE['cc_cookie'])) {
+                                return FALSE;
+                        }
+                        $choix = json_decode($_COOKIE['cc_cookie'], TRUE);
+                        return is_array($choix)
+                                && isset($choix['categories'])
+                                && is_array($choix['categories'])
+                                && in_array('publicite', $choix['categories'], TRUE);
+                }
+
                 /** charge du contenu commme element de vue (View/Elements) et le retourne en chaine de caractere
-                  si enableAdsense actif */
+                  si enableAdsense actif ET si la catégorie publicitaire est acceptée */
                 function getAdElement($script) {
-                        if ($this->proprietes["ads"]) {
+                        if (!$this->proprietes["ads"] || !$this->consentementPublicite()) {
+                                return "";
+                        }
+                        try {
                                 return $this->r->view->element($script, array(), array("cache"=>array('config' => 'short',
                                     'key' => 'unique value')));
-                        } else {
-                                $html = "";
+                        } catch (Exception $e) {
+                                /* Les gabarits Adsense/* sont absents du dépôt :
+                                 * aucun encart n'est livré tant qu'ils ne sont
+                                 * pas restaurés, sans casser la page. */
+                                return "";
                         }
-                        return $html;
                 }
 
                 /**
@@ -437,6 +459,8 @@ if (!isset($_ENV['ClassePage'])) {
                                         "name" => "viewport",
                                         "content" => "width=device-width, initial-scale=1"
                                 )));
+                        $this->HTML .= "<link rel='stylesheet' href='/vendor/cookieconsent/3.3.1/cookieconsent.css'>\n";
+                        $this->HTML .= "<link rel='stylesheet' href='/css/cookieconsent-site.css'>\n";
                         $this->HTML .= $scriptCake;
                         $this->HTML .= $this->r->view->Html->charset();
                         $this->HTML .= "</head>\n";
@@ -461,6 +485,8 @@ if (!isset($_ENV['ClassePage'])) {
                         $this->flushBuffer(true);
                         $this->remplirTableaux();
                         $this->HTML .=  $this->tbl["body"]->fin();
+                        $this->HTML .= "<script src='/vendor/cookieconsent/3.3.1/cookieconsent.umd.js'></script>\n";
+                        $this->HTML .= "<script src='/js/cookieconsent-config.js'></script>\n";
                         $this->HTML .= "</body>\n</html>\n";
 
                         switch ($mode) {

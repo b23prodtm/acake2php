@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $this->fetch('title') ?: 'e13' ?></title>
     <?= $this->Html->css('base.css') ?>
+    <!-- CookieConsent v3.3.1 auto-hébergé (aucun CDN) -->
+    <link rel="stylesheet" href="/vendor/cookieconsent/3.3.1/cookieconsent.css">
+    <link rel="stylesheet" href="/css/cookieconsent-site.css">
     <?= $this->fetch('meta') ?>
     <?= $this->fetch('css') ?>
 </head>
@@ -24,6 +27,11 @@
         <?= $this->Flash->render() ?>
         <?= $this->fetch('content') ?>
     </main>
+    <footer>
+        <button type="button" data-cc="show-preferencesModal">Gérer mes cookies</button>
+    </footer>
     <?= $this->fetch('script') ?>
+    <script src="/vendor/cookieconsent/3.3.1/cookieconsent.umd.js"></script>
+    <script src="/js/cookieconsent-config.js"></script>
 </body>
 </html>

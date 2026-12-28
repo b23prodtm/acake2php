@@ -37,32 +37,4 @@ class PagesController extends AppController
             throw new NotFoundException();
         }
     }
-
-    /**
-     * Action pour accepter les cookies
-     */
-    public function acceptCookies()
-    {
-        $this->autoRender = false;
-        $this->request->allowMethod(['post']);
-
-        // Définir un cookie pour enregistrer le consentement (valable 30 jours)
-        $this->response->cookie([
-            'name' => 'cookie_consent',
-            'value' => '1',
-            'expire' => time() + (86400 * 30),
-            'path' => '/',
-            'httpOnly' => true,
-            'secure' => env('HTTPS') ? true : false,
-            'sameSite' => 'Lax',
-        ]);
-
-        // Enregistrer le consentement dans la session
-        $this->request->session()->write('cookie_consent', true);
-
-        // Retourner une réponse JSON
-        $this->response->type('json');
-        $this->response->body(json_encode(['success' => true]));
-        return $this->response;
-    }
 }
