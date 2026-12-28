@@ -13,6 +13,7 @@
     + [Common Issues](FAQ.md#common-issues)
     + [Build Platform](#build-platform)
     + [Docker Hub](#docker-hub)
+    + [Cookies](#cookies)
     + [License](#license)
 
 <!-- tocstop -->
@@ -240,6 +241,43 @@ Docker Hub
 ----------
 
   You should configure a DOCKER_USER and DOCKER_PASS as environment variables. You may use an [access_token](https://docs.docker.com/security/for-developers/access-tokens/#use-an-access-token) for DOCKER_PASS for better security.
+
+Cookies
+-------
+Le consentement cookies est géré par [CookieConsent](https://github.com/orestbida/cookieconsent)
+**v3.3.1** (`vanilla-cookieconsent`, licence MIT conservée dans
+`app/webroot/vendor/cookieconsent/3.3.1/LICENSE`), **auto-hébergé** :
+les fichiers JS/CSS épinglés sont servis localement depuis
+`app/webroot/vendor/cookieconsent/3.3.1/`, sans aucun CDN.
+Configuration française dans `app/webroot/js/cookieconsent-config.js`.
+
+Audit du code (2026-12-28) et catégories retenues :
+
+| Catégorie | Contenu | Avant choix |
+| --- | --- | --- |
+| Strictement nécessaires (verrouillés) | Session CakePHP, jeton CSRF (`CsrfProtectionMiddleware`), session PHP du CMS e13 (langue, captcha, connexion admin/boutique), cookie de connexion boutique `eShopClient` posé uniquement après authentification, cookie `cc_cookie` mémorisant le choix | Toujours actifs, expliqués dans les préférences |
+| Publicité — Google AdSense (opt-in) | Éléments `Adsense/banner`, `Adsense/search`, `Adsense/search_result` référencés par `Page::getAdElement()` | **Bloqués côté serveur** : aucun script Google chargé, aucun cookie publicitaire déposé |
+
+Aucun script d'analyse d'audience, pixel, iframe tiers ni
+`localStorage`/`sessionStorage` n'a été trouvé dans le code ; aucune
+catégorie fictive n'est donc proposée. Les gabarits `Adsense/*` sont
+absents du dépôt : même après acceptation, aucun encart n'est livré
+tant qu'ils ne sont pas restaurés (le blocage serveur s'appliquera
+alors automatiquement).
+
+Premier affichage : boutons au même niveau « Tout refuser »,
+« Personnaliser », « Tout accepter ». Le choix est conservé **6 mois**
+(182 jours). Le lien permanent **« Gérer mes cookies »** en bas de page
+(layout CakePHP, page d'accueil et pages e13) rouvre les préférences ;
+tout changement de la catégorie publicité recharge la page pour que le
+blocage serveur prenne effet immédiatement, retrait compris. La page
+d'accueil ne redirige automatiquement vers le site e13 qu'après un
+choix déjà exprimé.
+
+Vérification reproductible :
+
+    node --test app/tests/js/cookieconsent-config.test.js
+    ./bin/cake test app --filter CookieConsent   # dans le conteneur php-fpm
 
 License
 -------
