@@ -18,8 +18,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ""
       MYSQL_PASSWORD: ""
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-Acake2php}
-      MYSQL_USER: ${MYSQL_USER:-Acake2php}
+      MYSQL_DATABASE: Acake2php
+      MYSQL_USER: Acake2php
       MYSQL_HOST: db
       TZ: Europe/Paris
     volumes:
@@ -49,11 +49,11 @@ services:
       COLLECT_COVERAGE: "false"
       MYSQL_PASSWORD: ""
       MYSQL_ROOT_PASSWORD: ""
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-Acake2php}
-      MYSQL_USER: ${MYSQL_USER:-Acake2php}
+      MYSQL_DATABASE: Acake2php
+      MYSQL_USER: Acake2php
       MYSQL_HOST: db
       MYSQL_TCP_PORT: "3306"
-      SERVER_NAME: ${SERVER_NAME:-acake2php.local}
+      SERVER_NAME: acake2php.local
       CAKEPHP_SECURITY_SALT: ""
       CAKEPHP_SECURITY_CIPHER_SEED: ""
       SECURITY_SALT: ""

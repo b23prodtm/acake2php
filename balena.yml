@@ -12,7 +12,7 @@ assets:
     type: blob.asset
     data:
       url: >-
-        https://raw.githubusercontent.com/b23prodtm/acake2php/development/acake2php.jpeg
+        https://raw.githubusercontent.com/b23prodtm/acake2php/main/acake2php.jpeg
 data:
   # Only non-secret defaults live here. Secrets are NEVER committed: set
   # them as fleet environment variables in balenaCloud BEFORE first boot
