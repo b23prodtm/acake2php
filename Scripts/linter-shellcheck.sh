@@ -1,7 +1,7 @@
 #!/usr/bin/env bash 
 set -euo pipefail
 IGNORE_STRING=SC1091,SC2034,SC2096,SC2096,SC2038
-SHELLCHECK_OPTS=$(echo "-e ${IGNORE_STRING//,/ -e }")
+SHELLCHECK_OPTS="-e ${IGNORE_STRING//,/ -e }"
 
 export SHELLCHECK_OPTS="$SHELLCHECK_OPTS"
 

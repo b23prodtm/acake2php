@@ -1,0 +1,15 @@
+# httpd proxies FCGI to php-fpm:9001 (same pod); this Service gives
+# that name a DNS record inside the cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: php-fpm
+  labels:
+    io.kompose.service: acake2php
+spec:
+  selector:
+    io.kompose.service: acake2php
+  ports:
+  - name: fcgi
+    port: 9001
+    targetPort: 9001

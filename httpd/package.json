@@ -1,0 +1,6 @@
+{
+  "name": "httpd",
+  "dependencies": {
+    "balena-cloud-apps": "^1.3.0"
+  }
+}

@@ -12,63 +12,36 @@ assets:
     type: blob.asset
     data:
       url: >-
-        https://raw.githubusercontent.com/b23prodtm/acake2php/master/acake2php.jpeg
+        https://raw.githubusercontent.com/b23prodtm/acake2php/main/acake2php.jpeg
 data:
+  # Only non-secret defaults live here. Secrets are NEVER committed: set
+  # them as fleet environment variables in balenaCloud BEFORE first boot
+  # (see README "Balena deployment"): MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD,
+  # CAKEPHP_SECURITY_SALT, CAKEPHP_SECURITY_CIPHER_SEED, SECURITY_SALT and
+  # MASTER_PASSWORD_HASH (or MASTER_PASSWORD). The php-fpm service refuses
+  # to start while a required secret is empty.
   applicationEnvironmentVariables:
-    # Browse to /etc/getHashPassword.php or
-    # Call terminal $ ./configure.sh -h -p pass -s salt
-    # Get new staff credentials  /admin/index.php
-    # gets printed out in docker build log
-    - GET_HASH_PASSWORD: Encrypt_it_with_getHashPassword_php
-    - HASH_PASSWORD: Let_us_encrypt_it_from_startup
-
-    # Database name must be first newly created: 
-    # Call SSH terminal into db (ssh gh_<user>@db -p 22222) 
-    # $ MySQL -u root -p <enter mysql root password> 
-    # $ CREATE DATABASE <write mysql database name>;
     - MYSQL_DATABASE: Acake2php
-    # Persistent ROOT connection credentials
     - MYSQL_HOST: db
-    # Database Root Password
     - MYSQL_USER: Acake2php
-    - MYSQL_PASSWORD: Ac4ke2php
-    - MYSQL_ROOT_PASSWORD: a-strong-password
-
-# Some optional configuration. The following default variables may be setup as your server preferences, set in open source:
-
-    # CakePHP secrets
-    #- CAKEPHP_SECRET_TOKEN: <secret-token>
-    #- CAKEPHP_SECRET_SALT: <secret-salt>
-    #- CAKEPHP_SECURITY_CIPHER_SEED: <cipher-seed>
-
-    # Deployed Migration option
-    - MIGRATE_OPTION: -v
-
-      # The following values are options to change if needed
-    # Binding a mysql container to a specific (public) IP address or all (0.0.0.0)
-    - MYSQL_BIND_ADDRESS: 0.0.0.0
     - MYSQL_TCP_PORT: 3306
-
-    # Run as a different user-group space ($ id -g $USER)
+    - DEBUG: "false"
+    - CAKEPHP_DEBUG_LEVEL: "0"
+    - MIGRATE_OPTION: -v
     - PGID: 1000
-    # Run as a different user space ($ id -u $USER)
     - PUID: 1000
-
-    # Domain Name Host address, CNAME without www. as virtual host 
-    - SERVER_NAME: mydomain.info
-
-    # MariaDB Timezone
     - TZ: Europe/Paris
 
-  defaultDeviceType: raspberrypi2
+  defaultDeviceType: raspberrypi3-64
   supportedDeviceTypes:
     - raspberrypi2
     - raspberrypi3-64
     - raspberrypi4-64
     - raspberrypi400-64
+
 post-provisioning: >-
 
-  # A CakePHP 2.x application
+  # A CakePHP 3.x application
 
   This webserver is featuring well-known functionalities as cool as posting some web contents with pictures stored in a database.
   Submodules may be installed via Composer packages.
@@ -79,4 +52,8 @@ post-provisioning: >-
 
   ### How to run this app
 
-  Simple click on the Deploy button, and create or use an existing fleet. Once done you can download the video-surveillance Balena Cloud base image and flash it to your device.
+  Click the Deploy button and use an existing fleet (confirm the fleet and
+  its architecture first). Before the device first boots, set the secret
+  fleet variables listed in the README; the application refuses to start
+  with empty/default secrets. The public device URL tunnels to port 80
+  (httpd), which serves the site.

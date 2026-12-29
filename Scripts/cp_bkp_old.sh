@@ -8,8 +8,8 @@ wd=$1
 src=$2
 dst=$3
 pwd=$(pwd)
-cd "$wd" || true
-if [[ -f $dst && -f $src && -n $(command -v md5) ]]; then
+cd "$wd" || exit 1
+if [[ -f $dst && -f $src && -n "$(command -v md5)" ]]; then
 # read or operation to define $file1 & $file2 here ...
   val1=$(md5 -q "$src")
   val2=$(md5 -q "$dst")
@@ -23,5 +23,5 @@ if [[ -f $dst && -f $src && -n $(command -v md5) ]]; then
   fi
 fi
 cp -vf "$src" "$dst"
-cd "$pwd" || true
-slogger -st "$0" "${src} copied. Please, review the files.\n"
+cd "$pwd" || exit 1
+log_daemon_msg "${src} copied. Please, review the files.\n"

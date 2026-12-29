@@ -1,6 +1,6 @@
 ## Build the Docker VM images
 Docker :whale: VM or a remote fleet Balena/Kubernetes/etc.  
-A typical install script could look like the following script .circleci/config.yml
+Continuous integration runs in GitHub Actions (.github/workflows/build.yml).
 It will eventually run the container as the startup script succeeds.
 
 ## Quick VM Startup
@@ -18,7 +18,7 @@ Please read README.md file to get more information on how to setup the cluster a
 ## Requirements
 - Broadband Internet access to the Worldwide Web, to download the packages and container images dependencies from the remote Docker registries.
 - The Docker CE described with the Dockerfile. >:whale: [Get Started](https://docs.docker.com/machine/get-started/) application.
-- NodeJS command line package manager interface, [npmjs](https://www.npmjs.com/get-npm) with yarn package manager
+- NodeJS command line package manager interface, [npmjs](https://www.npmjs.com/get-npm) package manager
 - A BASH Terminal (Linux or Darwin OS are known to work)
 
 Once everything is installed, please reboot your system.
@@ -28,13 +28,14 @@ Very few variables are defined by default. It provides host-container-server com
   
   		# Open https://${SERVER_NAME}/etc/getHashPassword.php or type $ ./configure.sh -p password -s hash
   		# Get new staff credentials (url=/admin/index.php)
-                - GET_HASH_PASSWORD: (let's encrypt it from above)
+                - MASTER_PASSWORD_HASH: (let's encrypt it from above)
   
 		# Database name
   		- MYSQL_DATABASE: aria_db
 		# Persistent ROOT connection credentials
-		- MYSQL_HOST: localhost
-		- MYSQL_ROOT_PASSWORD: mariadb
+		- MYSQL_USER: maria
+                - MYSQL_USER_PASSWORD: <set-in-dashboard>
+		- MYSQL_ROOT_PASSWORD: <set-in-dashboard>
 
 ## Some configuration. All variables may be changed to your needs:
       
@@ -53,7 +54,7 @@ Very few variables are defined by default. It provides host-container-server com
 
 		# Persistent USER connection credentials
 		- MYSQL_USER: maria
-		- MYSQL_PASSWORD: maria-abc
+		- MYSQL_PASSWORD: <set-in-dashboard>
   
 		# Run as a different user-group space ($ id -g $USER)
 		- PGID: 0
@@ -65,22 +66,24 @@ Very few variables are defined by default. It provides host-container-server com
   
 		# MariaDB Timezone
 		- TZ: Europe/Paris
-  
-## Validate the configuration, and eventually test it:
-Requirements: A Docker or any compatible must be installed and running.
-Argument value `--docker` set up a local docker test configuration.
 
-		./configure.sh --docker --mig-database -u -i
-                ./test-cake.sh --docker
-
-## Circle CI
+## GitHub Actions
 Developer build continuous integration
-The current project is a full PHP (CakePHP) with MySQL (MariaDB) container for Docker-CE, or even a ```Dockerfile``` compatible container interface. We choose Circle CI because it's able to achieve full remote tests with docker :whale: before we deploy to a devices swarm. It actually can run on self hosted runners and remote runnners from .circle/config.yml configuration file presets.
+The current project is a full PHP (CakePHP) with MySQL (MariaDB) container for Docker-CE, or even a ```Dockerfile``` compatible container interface. GitHub Actions runs the remote build and integration tests before deployment to a device fleet.
 
 ### [developers] Update the Docker deployment image
-A. Fork the master repository (development branch).
+A. Fork the repository (main branch).
     
-    yarn
+    npm ci --ignore-scripts
+
+Run the tools directly from .bin:
+
+    ./node_modules/.bin/balena_deploy --help
+
+Or add the local bin to your PATH temporarily:
+
+    export PATH="./node_modules/.bin:$PATH"
+
 
 B. Rebuild image registry from deployment folder if you make change to the primary. E.g. change of Linux distribution. Edit the file deployment/images/primary/Dockerfile.template to your needs and perform a build from the a Docker client machine.
 If you make use of [Balena OS base image list](https://www.balena.io/docs/reference/base-images/base-images-ref/) repository you can use blocks to cross build for ARM ```# [ "cross-build-start" ] # [ "cross-build-end" ]``` command lines in the Dockerfile.template files:

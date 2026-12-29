@@ -1,34 +1,35 @@
-version: "3.9"
-
 services:
   db:
     build:
       x-bake:
         platforms:
           - linux/amd64
-        tags: 
+        tags:
           - ${DOCKER_ORG}/mysqldb:latest
           - ${DOCKER_ORG}/mysqldb:${BAKE_TAG}
-      context: deployment/images/mysqldb
+      context: mysqldb
       dockerfile: Dockerfile.x86_64
       args:
         PUID: 1000
         PGID: 1000
     image: betothreeprod/mysqldb:latest
     environment:
-      MYSQL_RANDOM_ROOT_PASSWORD: yes
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-Acake2php}
+      MYSQL_USER: ${MYSQL_USER:-Acake2php}
+      MYSQL_HOST: db
       TZ: Europe/Paris
     volumes:
       - localtime:/etc/localtime:ro
       - db-data:/config
       - db-socket:/var/run/mysqld
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     restart: unless-stopped
     networks:
       - cake
     env_file:
-      - common.env
       - x86_64.env
     labels:
       io.balena.features.dbus: "1"
@@ -47,25 +48,39 @@ services:
         PGID: 1000
         MYPHPCMS_DIR: app/webroot/php-cms
         MYPHPCMS_LOG: app/tmp/logs
-        HTDOCS: /var/www/html
+        HTDOCS: /var/www/cakephp
     image: betothreeprod/php-fpm:latest
     env_file:
-      - common.env
       - x86_64.env
     environment:
-      CAKEPHP_DEBUG_LEVEL: "2"
-      COLLECT_COVERAGE: false
-      CAKEPHP_SECURITY_SALT: Word
-      CAKEPHP_SECURITY_CIPHER_SEED: 01234
+      DEBUG: "false"
+      CAKEPHP_DEBUG_LEVEL: "0"
+      COLLECT_COVERAGE: "false"
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-Acake2php}
+      MYSQL_USER: ${MYSQL_USER:-Acake2php}
+      MYSQL_HOST: db
+      MYSQL_TCP_PORT: "3306"
+      SERVER_NAME: ${SERVER_NAME:-acake2php.local}
+      CAKEPHP_SECURITY_SALT: ${CAKEPHP_SECURITY_SALT:-}
+      CAKEPHP_SECURITY_CIPHER_SEED: ${CAKEPHP_SECURITY_CIPHER_SEED:-}
+      SECURITY_SALT: ${SECURITY_SALT:-}
+      MASTER_PASSWORD: ${MASTER_PASSWORD:-}
+      MASTER_PASSWORD_HASH: ${MASTER_PASSWORD_HASH:-}
     volumes:
       - localtime:/etc/localtime:ro
-      - www:/var/www/html
-      - php-fpm:/usr/local/etc
+      - www:/var/www/cakephp
     ports:
-      - "9001:9001"
+      - "127.0.0.1:9001:9001"
+    restart: unless-stopped
     networks:
       - cake
   httpd:
+    # php-fpm first: the shared www volume must be copy-up
+    # initialized from the application image, not from httpd.
+    depends_on:
+      - php-fpm
     build:
       x-bake:
         platforms:
@@ -73,23 +88,24 @@ services:
         tags:
           - ${DOCKER_ORG}/httpd:latest
           - ${DOCKER_ORG}/httpd:${BAKE_TAG}
-      context: deployment/images/httpd
+      context: httpd
       dockerfile: Dockerfile.x86_64
       args:
         PUID: 1000
         PGID: 1000
-        HTDOCS: /var/www/html
+        HTDOCS: /var/www/cakephp
     image: betothreeprod/httpd:latest
     env_file:
-      - common.env
       - x86_64.env
     volumes:
       - localtime:/etc/localtime:ro
-      - www:/var/www/html
-      - apache2:/usr/local/apache2
+      - www:/var/www/cakephp
     ports:
       - "80:80"
-      - "443:443"
+      # Local/CI host port 8443: runner host 443 may already be in use;
+      # container HTTPS stays 443, balena root compose keeps 443:443.
+      - "8443:443"
+    restart: unless-stopped
     networks:
       - cake
   balena-storage:
@@ -104,23 +120,44 @@ services:
       dockerfile: Dockerfile.x86_64
     image: betothreeprod/balena-storage:latest
     privileged: true
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
     env_file:
-      - common.env
       - x86_64.env
+    restart: unless-stopped
     networks:
       - cake
-#    healthcheck:
-#      test: ["CMD", "/usr/src/scripts/backup-db.sh"]
-#      interval: 720h
-#      timeout: 10s
-#      retries: 3
-#      start_period: 30m
     volumes:
       - db-backup:/mnt/external-drives
+  cloudflared:
+    # Optional Cloudflare Tunnel connector (outbound only, no port
+    # published). Local/CI: TUNNEL_TOKEN from the environment; empty =
+    # tunnel disabled, service waits idle. On balenaCloud set it as a
+    # dashboard variable scoped to the cloudflared service only.
+    # Public hostname route: http://httpd:80 (added last, see README).
+    depends_on:
+      - httpd
+    build:
+      x-bake:
+        platforms:
+          - linux/amd64
+        tags:
+          - ${DOCKER_ORG}/cloudflared:latest
+          - ${DOCKER_ORG}/cloudflared:${BAKE_TAG}
+      context: cloudflared
+      dockerfile: Dockerfile.x86_64
+    image: betothreeprod/cloudflared:latest
+    env_file:
+      - x86_64.env
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    mem_limit: 64m
+    mem_reservation: 32m
+    restart: unless-stopped
+    networks:
+      - cake
 volumes:
   www:
-  php-fpm:
-  apache2:
   hostapcache:
   db-data:
   db-socket:

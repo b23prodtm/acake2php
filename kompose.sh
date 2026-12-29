@@ -16,7 +16,7 @@ else
 	REV=https://github.com/kubernetes/kompose/releases/download/v1.21.0/kompose-linux-arm
   fi; done
 fi
-curl -L $REV -o kompose
+curl -L "$REV" -o kompose
 chmod 0755 kompose
 sudo mv -f kompose /usr/local/bin
 source common.env

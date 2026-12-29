@@ -23,10 +23,19 @@ class PagesControllerTest extends TestCase
 {
     use IntegrationTestTrait;
 
-    public function testAcceptCookies()
+    /**
+     * La page d'accueil charge CookieConsent auto-hébergé et le lien
+     * permanent de réouverture ; l'ancienne bannière « Accepter » seul
+     * (cookie cookie_consent, action acceptCookies) a été retirée.
+     */
+    public function testHomepageCookieConsent()
     {
-        $this->post('/pages/accept-cookies', [], ['return' => 'json']);
-        $this->assertResponseSuccess();
-        $this->assertCookie('cookie_consent', '1');
+        $this->get('/');
+        $this->assertResponseOk();
+        $this->assertResponseContains('/vendor/cookieconsent/3.3.1/cookieconsent.umd.js');
+        $this->assertResponseContains('/js/cookieconsent-config.js');
+        $this->assertResponseContains('data-cc="show-preferencesModal"');
+        $this->assertResponseContains('Gérer mes cookies');
+        $this->assertResponseNotContains('cookieBanner');
     }
 }
