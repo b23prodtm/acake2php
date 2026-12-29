@@ -3,6 +3,12 @@
 # Reads DOCKER_ORG and BALENA_PROJECTS from common.env (or environment).
 # Call this after all per-arch images have been built and pushed.
 #
+# Uses `docker buildx imagetools create`: the per-arch tags pushed by
+# bake are OCI image indexes (platform manifest plus provenance
+# attestation), and the experimental `docker manifest create` refuses
+# a manifest list as source ("... is a manifest list", issue #234).
+# imagetools accepts manifest lists and single-platform manifests.
+#
 # Usage:
 #   BAKE_TAG=main DOCKER_ORG=betothreeprod ./manifest-push.sh
 set -eu
@@ -23,6 +29,11 @@ ARCHES=("x86_64" "aarch64" "armhf")
 # The service image names built by docker-bake.hcl
 IMAGES=("mysqldb" "php-fpm" "httpd" "balena-storage" "cloudflared")
 
+if ! docker buildx version >/dev/null 2>&1; then
+  echo "error: docker buildx is required to create multi-platform manifests" >&2
+  exit 1
+fi
+
 arch_tag() {
   local arch="$1"
   # Arch-suffixed tag built by the CI matrix
@@ -37,19 +48,14 @@ for img in "${IMAGES[@]}"; do
     SOURCES+=("${DOCKER_ORG}/${img}:$(arch_tag "$arch")")
   done
 
-  # Remove existing local manifest (ignore errors)
-  docker manifest rm "${DOCKER_ORG}/${img}:${BAKE_TAG}" 2>/dev/null || true
-
-  docker manifest create "${DOCKER_ORG}/${img}:${BAKE_TAG}" "${SOURCES[@]}"
-  docker manifest push   "${DOCKER_ORG}/${img}:${BAKE_TAG}"
-
-  # Also keep :latest in sync when pushing a named tag
+  # Tag the named manifest and keep :latest in sync in the same call,
+  # so :latest is the multi-platform index, never a single-arch image.
+  TAGS=(-t "${DOCKER_ORG}/${img}:${BAKE_TAG}")
   if [ "${BAKE_TAG}" != "latest" ]; then
-    echo "==> Updating manifest ${DOCKER_ORG}/${img}:latest"
-    docker manifest rm "${DOCKER_ORG}/${img}:latest" 2>/dev/null || true
-    docker manifest create "${DOCKER_ORG}/${img}:latest" "${SOURCES[@]}"
-    docker manifest push   "${DOCKER_ORG}/${img}:latest"
+    TAGS+=(-t "${DOCKER_ORG}/${img}:latest")
   fi
+
+  docker buildx imagetools create "${TAGS[@]}" "${SOURCES[@]}"
 done
 
 echo "All multi-platform manifests pushed successfully."
