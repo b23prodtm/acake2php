@@ -46,18 +46,18 @@ fi
 # The hash is exported for constantes.properties ({MASTER_PASSWORD_HASH})
 # and never printed. Without either, the site runs but admin login is off.
 if [ -z "${MASTER_PASSWORD_HASH:-}" ] && [ -n "${MASTER_PASSWORD:-}" ]; then
-  hash_file="$(mktemp)"
-  salt="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' | cut -c1-16)"
-  if php -f app/webroot/php-cms/e13/etc/getHashPassword.php -- \
-       -p "$MASTER_PASSWORD" -s "$salt" -f "$hash_file" >/dev/null 2>&1 \
-     && [ -s "$hash_file" ]; then
-    MASTER_PASSWORD_HASH="$(<"$hash_file")"
+  # Modern password_hash(); the plain password is read from the
+  # environment by PHP, never passed in argv and never printed.
+  # shellcheck disable=SC2016 # single-quoted PHP code, $p is a PHP variable
+  if MASTER_PASSWORD_HASH="$(php -r '
+    $p = getenv("MASTER_PASSWORD");
+    echo $p ? password_hash($p, PASSWORD_DEFAULT) : "";
+  ')" && [ -n "$MASTER_PASSWORD_HASH" ]; then
     export MASTER_PASSWORD_HASH
     echo "MASTER_PASSWORD_HASH derived from MASTER_PASSWORD at runtime."
   else
     echo "WARNING: could not derive MASTER_PASSWORD_HASH; admin login disabled." >&2
   fi
-  rm -f "$hash_file"
   unset MASTER_PASSWORD
 elif [ -z "${MASTER_PASSWORD_HASH:-}" ]; then
   echo "WARNING: neither MASTER_PASSWORD_HASH nor MASTER_PASSWORD is set;" >&2

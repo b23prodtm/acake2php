@@ -106,6 +106,56 @@ def main():
     if code != 410 or "bin/cake test" not in body:
         failures.append(f"/test.php -> {code}, expected 410 bin/cake test")
 
+    # Administrator login (#65): real form action, CSRF fields and
+    # server-side captcha image; a wrong captcha must be refused.
+    # The success path is covered by AdminControllerTest with a
+    # test-only hash, because a black-box test cannot read the captcha.
+    code, _, admin = fetch(BASE + "/admin/index.php")
+    print(f"route /admin/index.php -> {code}")
+    if code != 200:
+        failures.append(f"/admin/index.php -> {code}, expected 200")
+    for marker in ('name="_csrfToken"', 'name="motdepasse"',
+                   'name="captcha"', '/admin/captcha'):
+        if marker not in admin:
+            failures.append(f"admin login missing marker: {marker}")
+    admin_page = Page()
+    admin_page.feed(admin)
+    # Follow the generated admin links/assets too (captcha image, CSS, JS).
+    for href in admin_page.links:
+        url = urllib.parse.urljoin(BASE + "/admin/index.php", href)
+        if urllib.parse.urlparse(url).netloc != urllib.parse.urlparse(BASE).netloc:
+            continue
+        code, final, _ = fetch(url)
+        print(f"admin link {url} -> {code} ({final})")
+        if code >= 400:
+            failures.append(f"admin internal link {url} -> {code}")
+    if not admin_page.forms:
+        failures.append("admin login generated no form")
+    else:
+        form = admin_page.forms[0]
+        action = urllib.parse.urljoin(BASE + "/admin/index.php",
+                                       form["action"] or "/admin/index.php")
+        fields = dict(form["fields"])
+        fields.update({"id": "staff", "motdepasse": "wrong-password",
+                       "captcha": "ZZZZZZ"})
+        code, final, body = fetch(
+            action, data=urllib.parse.urlencode(fields).encode())
+        print(f"admin form POST {action} -> {code} ({final})")
+        if code != 401 or "Vous êtes authentifié" in body:
+            failures.append(
+                f"admin wrong-captcha login -> {code}, expected 401 refusal")
+
+    # e13 config/include files must never be web-readable, even though
+    # /e13/etc/styleSheet.css is a public asset.
+    for route in ("/e13/etc/constantes.properties",
+                  "/e13/etc/sitemap.properties",
+                  "/e13/etc/getHashPassword.php",
+                  "/e13/include/AdminPage.php"):
+        code, _, _ = fetch(BASE + route)
+        print(f"sensitive route {route} -> {code}")
+        if code != 403:
+            failures.append(f"sensitive route {route} -> {code}, expected 403")
+
     if failures:
         print("FUNCTIONAL TEST FAILURES:")
         for failure in failures:

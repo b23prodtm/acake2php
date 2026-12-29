@@ -56,6 +56,7 @@ $cookieChoiceMade = isset($_COOKIE['cc_cookie']);
             <li><a href="/">Accueil acake2php</a> — cette documentation.</li>
             <li><a href="<?php echo ${__FILE__}->sitemap['e13__index']; ?>">Site e13</a> — entrée du CMS historique (blog, guestbook, boutique, administration).</li>
             <li><a href="/pages/display/home">Page CakePHP home</a> — même accueil via la route Pages.</li>
+            <li><a href="/admin/index.php">Administration</a> — connexion staff, captcha anti-robot, mot de passe maître en variable secrète.</li>
             <li><a href="/health.php">Santé base de données</a> — contrôle technique.</li>
             <li><a href="/info.php">Informations serveur</a> — page technique neutre.</li>
         </ul>
@@ -65,6 +66,7 @@ $cookieChoiceMade = isset($_COOKIE['cc_cookie']);
             <li><code>GET /</code> — Pages::display(home), bannière CookieConsent avant redirection e13.</li>
             <li><code>GET /pages/display/*</code> et <code>GET /pages/*</code> — templates Pages.</li>
             <li><code>GET /health.php</code>, <code>GET /info.php</code> — contrôles techniques.</li>
+            <li><code>GET/POST /admin/index.php</code>, <code>GET /admin/captcha</code>, <code>POST /admin/logout</code> — administration, CSRF, captcha one-time, rate-limit.</li>
             <li>Entrée e13 générée par le sitemap ci-dessus ; ses pages blog, guestbook, shop et admin restent celles du CMS.</li>
             <li>Routes CakePHP fallback <code>/:controller/:action/*</code> avec protection CSRF httpOnly sur le scope <code>/</code>.</li>
         </ul>

@@ -240,20 +240,25 @@ More [common issues](#common-issues)
 
 #### Generate new administrator password
 
-To sign in with staff rights, at http://localhost/admin/index.php, somebody needs a unique password stored in `MASTER_PASSWORD_HASH`. One way to generate this hashed password with "hashed“ encryption and setup:
+Administrator login is at `/admin/index.php` (user `staff`, override
+with `ADMIN_USERNAME`). It requires the CSRF-protected form, a
+one-time server-side captcha (`/admin/captcha`, 5-minute expiry),
+rate limiting (5 failures / 15 minutes per IP) and a master password
+whose hash comes only from the runtime environment — the same
+security level as the MySQL root password: a balena dashboard
+variable (fleet or device scope) or a local `.env` value, never a
+committed default. Without `MASTER_PASSWORD_HASH` (or
+`MASTER_PASSWORD`, hashed with `password_hash()` at container start
+and then unset) the login is disabled with HTTP 503.
 
-    ./configure.sh -p <password> -s <hash>
+Generate the hash locally, CLI only (the former web form is gone,
+HTTP 410; e13 `etc/` and `include/` are not web-readable):
 
-Generate the hash locally with php (do not use the web form on a deployed site: it would send the password over the network):
+    MASTER_PASSWORD='...' php app/webroot/php-cms/e13/etc/getHashPassword.php
 
-    php app/webroot/php-cms/e13/etc/getHashPassword.php -p password -s SomeSalt -f output.txt
-
-Then copy it to environment variable `MASTER_PASSWORD_HASH` in runtime context:
- 
-    MASTER_PASSWORD_HASH=<EncryptedPassword>
-
-
-One of them must be stored in the local server environment as a system readable variable.
+Then store only the printed hash as the dashboard variable
+`MASTER_PASSWORD_HASH`. Legacy `crypt(md5())` hashes are still
+verified during migration; rotate them to `password_hash()`.
 
 #### PHPUnit Test
 JUNIT tests are available with the following call to CAKE server:

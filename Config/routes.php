@@ -74,6 +74,13 @@ Router::scope('/', function (RouteBuilder $routes) {
     $routes->connect('/pages/display/*', ['controller' => 'Pages', 'action' => 'display']);
     $routes->connect('/pages/*', ['controller' => 'Pages', 'action' => 'display']);
 
+    // Administrator login (#65): historical URL, CakePHP controller,
+    // CSRF middleware above, server-side captcha and session.
+    $routes->connect('/admin', ['controller' => 'Admin', 'action' => 'index']);
+    $routes->connect('/admin/index.php', ['controller' => 'Admin', 'action' => 'index']);
+    $routes->connect('/admin/captcha', ['controller' => 'Admin', 'action' => 'captcha']);
+    $routes->connect('/admin/logout', ['controller' => 'Admin', 'action' => 'logout']);
+
     /*
      * Connect catchall routes for all controllers.
      *
