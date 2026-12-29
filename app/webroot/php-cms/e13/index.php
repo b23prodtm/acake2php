@@ -1,24 +1,11 @@
 <?php
-<!--// DO NOT ADD ANY HOMEPAGE CONTENTS HERE
-PLEASE USE Views/E14/index.ctp //-->
-$nouvelleAdresse="$_SERVER['SERVER_NAME']";	//Nouvelle adresse
-if (isset($_SERVER['QUERY_STRING'])&&($_SERVER['QUERY_STRING']!=''))
- $nouvelleAdresse.='?'.substr($_SERVER['QUERY_STRING'],0,2048);	//Recupere les parametres
-header('Location: '.$nouvelleAdresse);	//Redirection HTTP
-header('HTTP/1.1 301 Moved Permanently');
-header('Status: 301 Moved Permanently');
+// Legacy e13 entry point: the CakePHP homepage renders the e13 frame.
+$query = isset($_SERVER['QUERY_STRING']) && $_SERVER['QUERY_STRING'] !== ''
+    ? '?' . substr($_SERVER['QUERY_STRING'], 0, 2048)
+    : '';
+header('Location: /' . $query, true, 301);
 header('Content-Type: text/html; charset=UTF-8');
-$nouvelleAdresse=htmlspecialchars($nouvelleAdresse,ENT_QUOTES);	//Encode les caracteres HTML speciaux
-echo '<!DOCTYPE html>'."\n",
- '<html xmlns="http://www.w3.org/1999/xhtml">'."\n",
- '<head>'."\n",
- '<meta charset="UTF-8" />'."\n",
- '<meta http-equiv="refresh" content="0; url='.$nouvelleAdresse.'" />'."\n",	//Redirection HTML
- '<title>Redirection</title>'."\n",
- '<meta name="robots" content="noindex" />'."\n",
- '</head>'."\n",
- "\n",
- '<body>'."\n",
- '<p><a href="'.$nouvelleAdresse.'">Redirection</a></p>'."\n",
- '</body>'."\n",
- '</html>'."\n";
+$url = htmlspecialchars('/' . $query, ENT_QUOTES, 'UTF-8');
+echo '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8" />'
+    . '<meta name="robots" content="noindex" /><title>Redirection</title></head>'
+    . '<body><p><a href="' . $url . '">Redirection</a></p></body></html>';
