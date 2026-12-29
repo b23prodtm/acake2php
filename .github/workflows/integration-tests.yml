@@ -70,6 +70,7 @@ jobs:
           MYSQL_DATABASE:      ${{ secrets.MYSQL_DATABASE }}
           CAKEPHP_SECURITY_SALT:        ci-salt-value
           CAKEPHP_SECURITY_CIPHER_SEED: "01234"
+          MASTER_PASSWORD: ci-admin-test-password # test-only #65
         run: docker compose up -d --no-build
 
       # ── Health checks ────────────────────────────────────────────────────
