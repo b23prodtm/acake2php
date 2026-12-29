@@ -37,5 +37,12 @@ class PagesControllerTest extends TestCase
         $this->assertResponseContains('data-cc="show-preferencesModal"');
         $this->assertResponseContains('Gérer mes cookies');
         $this->assertResponseNotContains('cookieBanner');
+        // Documentation homepage : routes, plan du site, changelog.
+        $this->assertResponseContains('Documentation acake2php');
+        $this->assertResponseContains('Plan du site');
+        $this->assertResponseContains('Routes réelles');
+        $this->assertResponseContains('Changelog récent');
+        $this->assertResponseContains('/health.php');
+        $this->assertResponseContains('#235');
     }
 }

@@ -610,3 +610,20 @@ form input {
                 visibility: hidden;
         }
 }
+
+/* Modern mobile layout (#64): viewport-width based, readable type,
+   fluid media, smaller menu icons and system dark theme. */
+img, video { max-width: 100%; height: auto; }
+@media screen and (max-width: 640px) {
+  * { font-size: 16px; }
+  body, .body { font-size: 1rem; line-height: 1.45; }
+  .menu, .sliderBar, .slide { width: 100%; max-width: 100vw; }
+  .rubriques { font-size: 1rem; padding: 0.5rem; }
+  #bMenu img { height: 2rem; width: auto; }
+  table { display: block; max-width: 100%; overflow-x: auto; }
+}
+@media (prefers-color-scheme: dark) {
+  body, .body { background: #121212; color: #f2f2f2; }
+  a { color: #9ecbff; }
+  .menu, .sliderBar, .slide { background: #1e1e1e; color: #f2f2f2; }
+}

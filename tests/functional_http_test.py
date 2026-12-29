@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Real functional HTTP test for acake2php.
+
+Fetches the homepage, follows every internal link it actually generates,
+submits every form through its real action with its hidden/CSRF fields and
+cookies, and checks the documented routes. Any 404 (or 403/5xx on a form
+submission) fails. A status code on a hard-coded route is not proof.
+"""
+import http.cookiejar
+import sys
+import urllib.parse
+import urllib.request
+from html.parser import HTMLParser
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost").rstrip("/")
+DOCUMENTED = ["/", "/pages/display/home", "/health.php", "/info.php"]
+MARKERS = ["Documentation acake2php", "Plan du site", "Routes réelles",
+           "Changelog récent", "Gérer mes cookies", "e13"]
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links, self.forms = [], []
+        self._form = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("a", "link") and a.get("href"):
+            self.links.append(a["href"])
+        if tag in ("img", "script") and a.get("src"):
+            self.links.append(a["src"])
+        if tag == "form":
+            self._form = {"action": a.get("action", ""),
+                          "method": a.get("method", "get").lower(),
+                          "fields": {}}
+            self.forms.append(self._form)
+        if tag == "input" and self._form is not None and a.get("name"):
+            if a.get("type", "text").lower() in ("hidden", "text"):
+                self._form["fields"][a["name"]] = a.get("value", "")
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self._form = None
+
+
+def main():
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(jar))
+    failures = []
+
+    def fetch(url, data=None):
+        req = urllib.request.Request(url, data=data)
+        try:
+            with opener.open(req, timeout=15) as resp:
+                return resp.status, resp.geturl(), resp.read().decode(
+                    "utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, e.geturl(), e.read().decode("utf-8", "replace")
+
+    status, _, home = fetch(BASE + "/")
+    if status != 200:
+        failures.append(f"GET / -> {status}")
+    for marker in MARKERS:
+        if marker not in home:
+            failures.append(f"homepage missing marker: {marker}")
+    if "cookieBanner" in home:
+        failures.append("homepage still contains legacy cookieBanner")
+
+    page = Page()
+    page.feed(home)
+    internal = sorted({urllib.parse.urljoin(BASE + "/", href)
+                       for href in page.links
+                       if href and not href.startswith(
+                           ("#", "mailto:", "tel:", "javascript:"))})
+    internal = [u for u in internal
+                if urllib.parse.urlparse(u).netloc ==
+                urllib.parse.urlparse(BASE).netloc]
+    if not internal:
+        failures.append("homepage generated no internal links")
+    for url in internal:
+        code, final, _ = fetch(url)
+        print(f"link {url} -> {code} ({final})")
+        if code >= 400:
+            failures.append(f"internal link {url} -> {code}")
+
+    for form in page.forms:
+        action = urllib.parse.urljoin(BASE + "/", form["action"] or "/")
+        data = urllib.parse.urlencode(form["fields"]).encode() \
+            if form["method"] == "post" else None
+        code, final, _ = fetch(action, data=data)
+        print(f"form {form['method'].upper()} {action} -> {code} ({final})")
+        if code in (403, 404) or code >= 500:
+            failures.append(f"form {action} -> {code}")
+
+    for route in DOCUMENTED:
+        code, final, _ = fetch(BASE + route)
+        print(f"route {route} -> {code} ({final})")
+        if code >= 400:
+            failures.append(f"documented route {route} -> {code}")
+
+    # Legacy CakePHP 2 web test runner must stay gone (#56).
+    code, _, body = fetch(BASE + "/test.php")
+    print(f"route /test.php -> {code}")
+    if code != 410 or "bin/cake test" not in body:
+        failures.append(f"/test.php -> {code}, expected 410 bin/cake test")
+
+    if failures:
+        print("FUNCTIONAL TEST FAILURES:")
+        for failure in failures:
+            print(" -", failure)
+        return 1
+    print("Functional HTTP test passed: homepage content, generated "
+          "internal links, real form actions/CSRF, documented routes.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
