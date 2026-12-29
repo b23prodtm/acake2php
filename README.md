@@ -21,7 +21,7 @@
 
 A Cake2PHP website
 ==================
-[![Build Status](https://github.com/b23prodtm/acake2php/actions/workflows/build.yml/badge.svg?branch=development)](https://github.com/b23prodtm/acake2php/actions/workflows/build.yml)
+[![Build Status](https://github.com/b23prodtm/acake2php/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/b23prodtm/acake2php/actions/workflows/build.yml)
 
 > [The PHP-CMS eShop project was at the origin of this application](https://sourceforge.net/projects/pohse/)
 
