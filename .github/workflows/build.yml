@@ -2,7 +2,7 @@ name: Docker Build & Push
 
 on:
   push:
-    branches: ["main", "development"]
+    branches: ["main"]
   pull_request:
 
 concurrency:
@@ -53,14 +53,7 @@ jobs:
           TAG=$(echo "$RAW" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g')
           echo "tag=${TAG}-${{ matrix.arch }}" >> $GITHUB_OUTPUT
 
-      - name: Write build secrets
-        run: |
-          echo "${{ secrets.MYSQL_ROOT_PASSWORD }}" > .balena/secrets/secret_mysql_root_password
-          echo "${{ secrets.MYSQL_USER }}"          > .balena/secrets/secret_mysql_user
-          echo "${{ secrets.MYSQL_PASSWORD }}"      > .balena/secrets/secret_mysql_password
-          echo "${{ secrets.MYSQL_DATABASE }}"      > .balena/secrets/secret_mysql_database
-          echo "${{ secrets.MASTER_PASSWORD }}"     > .balena/secrets/secret_master_password
-
+      
       - name: Build and push ${{ matrix.arch }} images
         uses: docker/bake-action@v5
         env:
