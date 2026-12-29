@@ -20,7 +20,7 @@
         <nav>
             <a href="/">Accueil</a>
             <a href="/pages/display/home">Page d'accueil</a>
-            <a href="/php-cms/">Site e13</a>
+            <a href="/e13/index.php">Site e13</a>
         </nav>
     </header>
     <main>

@@ -29,6 +29,18 @@ require __DIR__ . '/paths.php';
  */
 require CORE_PATH . 'config' . DS . 'bootstrap.php';
 
+/*
+ * App\\ maps to the cakephp/app skeleton in vendor (composer.json), so
+ * controllers living in this repository's app/Controller are not
+ * autoloaded. Register the admin controller (#65) explicitly; its
+ * AppController parent still comes from the skeleton.
+ */
+spl_autoload_register(function ($class) {
+    if ($class === 'App\\Controller\\AdminController') {
+        require APP . 'Controller' . DS . 'AdminController.php';
+    }
+});
+
 use Cake\Cache\Cache;
 use Cake\Console\ConsoleErrorHandler;
 use Cake\Core\Configure;

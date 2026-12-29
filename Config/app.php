@@ -53,7 +53,7 @@ return [
         'encoding' => env('APP_ENCODING', 'UTF-8'),
         'defaultLocale' => env('APP_DEFAULT_LOCALE', 'en_US'),
         'defaultTimezone' => env('APP_DEFAULT_TIMEZONE', 'UTC'),
-        'base' => ROOT,
+        'base' => false, // web base path, auto-detected; ROOT is a filesystem path and leaked into asset URLs
         'dir' => APP,
         'webroot' => 'webroot',
         'wwwRoot' => WWW_ROOT,
