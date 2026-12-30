@@ -70,7 +70,7 @@ def main():
     except urllib.error.HTTPError as e:
         ctype = e.headers.get("Content-Type", "")
         csp = e.headers.get("Content-Security-Policy", "")
-    if ctype != "text/html;charset=UTF-8":
+    if ctype.replace(" ", "") != "text/html;charset=UTF-8":
         failures.append(f"root path content type (got {ctype!r})")
     if "default-src 'self'" not in csp:
         failures.append("security headers (missing: content-security-policy)")
