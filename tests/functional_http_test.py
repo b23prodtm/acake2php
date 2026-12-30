@@ -62,6 +62,18 @@ def main():
     status, _, home = fetch(BASE + "/")
     if status != 200:
         failures.append(f"GET / -> {status}")
+    # Exact root content type (charset included) and security headers.
+    try:
+        with opener.open(BASE + "/", timeout=15) as resp:
+            ctype = resp.headers.get("Content-Type", "")
+            csp = resp.headers.get("Content-Security-Policy", "")
+    except urllib.error.HTTPError as e:
+        ctype = e.headers.get("Content-Type", "")
+        csp = e.headers.get("Content-Security-Policy", "")
+    if ctype != "text/html;charset=UTF-8":
+        failures.append(f"root path content type (got {ctype!r})")
+    if "default-src 'self'" not in csp:
+        failures.append("security headers (missing: content-security-policy)")
     for marker in MARKERS:
         if marker not in home:
             failures.append(f"homepage missing marker: {marker}")
