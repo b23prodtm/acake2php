@@ -135,6 +135,10 @@ def main():
         form = admin_page.forms[0]
         action = urllib.parse.urljoin(BASE + "/admin/index.php",
                                        form["action"] or "/admin/index.php")
+        if urllib.parse.urlparse(action).path != "/admin/index.php":
+            failures.append(
+                f"admin form action {action} is not canonical "
+                "/admin/index.php")
         fields = dict(form["fields"])
         fields.update({"id": "staff", "motdepasse": "wrong-password",
                        "captcha": "ZZZZZZ"})
@@ -145,8 +149,13 @@ def main():
             failures.append(
                 f"admin wrong-captcha login -> {code}, expected 401 refusal")
 
-    # e13 config/include files must never be web-readable, even though
-    # /e13/etc/styleSheet.css is a public asset.
+    # The one public e13 stylesheet must answer, while e13
+    # config/include files must never be web-readable.
+    code, _, _ = fetch(BASE + "/e13/etc/styleSheet.css")
+    print(f"public e13 stylesheet -> {code}")
+    if code != 200:
+        failures.append(
+            f"public e13 stylesheet -> {code}, expected 200")
     for route in ("/e13/etc/constantes.properties",
                   "/e13/etc/sitemap.properties",
                   "/e13/etc/getHashPassword.php",
