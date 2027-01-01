@@ -162,10 +162,10 @@ jobs:
         run: python3 tests/performance_smoke.py http://localhost
 
       # ── CakePHP unit tests ────────────────────────────────────────────────
-      - name: Run CakePHP unit tests (bin/cake test)
+      - name: Run CakePHP unit tests (PHPUnit)
         run: |
           docker compose exec -T php-fpm bash -c \
-            "cd /var/www/cakephp && ./bin/cake test app --stderr"
+            "cd /var/www/cakephp && vendor/bin/phpunit -c app/phpunit.xml.dist --stderr"
 
       # ── Collect logs on failure ──────────────────────────────────────────
       - name: Dump service logs on failure
