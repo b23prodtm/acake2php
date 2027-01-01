@@ -60,7 +60,7 @@ return [
             'password' => getenv("MYSQL_PASSWORD"),
             'database' => getenv("TEST_MYSQL_DATABASE"),
             'log' => true,
-            'url' => env('DATABASE_URL', null),
+            'url' => env('DATABASE_TEST_URL', null),
 	], 
     ],
 

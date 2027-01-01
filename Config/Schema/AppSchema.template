@@ -19,6 +19,34 @@ class AppSchema extends CakeSchema {
 	public function after($event = array()) {
 	}
 
+	public $posts = array(
+		'id' => array('type' => 'integer', 'null' => false, 'key' => 'primary', 'autoIncrement' => true),
+		'title' => array('type' => 'string', 'null' => false, 'length' => 200),
+		'slug' => array('type' => 'string', 'null' => false, 'length' => 220),
+		'body' => array('type' => 'text', 'null' => false),
+		'status' => array('type' => 'string', 'null' => false, 'length' => 20, 'default' => 'draft'),
+		'created' => array('type' => 'datetime', 'null' => false),
+		'modified' => array('type' => 'datetime', 'null' => false),
+		'published_at' => array('type' => 'datetime', 'null' => true, 'default' => null),
+		'indexes' => array(
+			'PRIMARY' => array('column' => 'id', 'unique' => 1),
+			'slug' => array('column' => 'slug', 'unique' => 1)
+		),
+		'tableParameters' => array('charset' => 'utf8mb4', 'collate' => 'utf8mb4_unicode_ci', 'engine' => 'InnoDB')
+	);
+
+	public $guestbook_entries = array(
+		'id' => array('type' => 'integer', 'null' => false, 'key' => 'primary', 'autoIncrement' => true),
+		'author' => array('type' => 'string', 'null' => false, 'length' => 80),
+		'message' => array('type' => 'string', 'null' => false, 'length' => 500),
+		'status' => array('type' => 'string', 'null' => false, 'length' => 20, 'default' => 'visible'),
+		'created' => array('type' => 'datetime', 'null' => false),
+		'indexes' => array(
+			'PRIMARY' => array('column' => 'id', 'unique' => 1)
+		),
+		'tableParameters' => array('charset' => 'utf8mb4', 'collate' => 'utf8mb4_unicode_ci', 'engine' => 'InnoDB')
+	);
+
 	public $achats = array(
 		'id_commande' => array('type' => 'integer', 'null' => false, 'default' => '0', 'unsigned' => false, 'key' => 'primary'),
 		'id_facture' => array('type' => 'string', 'null' => false, 'length' => 32, 'key' => 'primary'),

@@ -10,6 +10,7 @@ import http.cookiejar
 import sys
 import urllib.parse
 import urllib.request
+import uuid
 from html.parser import HTMLParser
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost").rstrip("/")
@@ -176,6 +177,87 @@ def main():
         print(f"sensitive route {route} -> {code}")
         if code != 403:
             failures.append(f"sensitive route {route} -> {code}, expected 403")
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    direct = urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(jar), NoRedirect())
+
+    def direct_fetch(url, data=None):
+        try:
+            with direct.open(urllib.request.Request(url, data=data), timeout=15) as resp:
+                return resp.status, resp.headers, resp.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as error:
+            return error.code, error.headers, error.read().decode("utf-8", "replace")
+
+    for route in ("/admin/posts", "/admin/guestbook"):
+        code, headers, _ = direct_fetch(BASE + route)
+        if code != 302 or urllib.parse.urlparse(headers.get("Location", "")).path != "/admin/index.php":
+            failures.append(f"{route} unauthenticated -> {code}, expected 302 to login")
+
+    for route in ("/posts", "/guestbook", "/shop", "/css/honey.css"):
+        code, _, _ = direct_fetch(BASE + route)
+        if code != 200:
+            failures.append(f"GET {route} -> {code}, expected 200")
+
+    code, _, shop = direct_fetch(BASE + "/shop")
+    if "WIP" not in shop or "aucun achat possible" not in shop.lower():
+        failures.append("shop missing explicit WIP/no-purchase notice")
+    shop_page = Page()
+    shop_page.feed(shop)
+    if any(word in link.lower() for link in shop_page.links
+           for word in ("checkout", "payment", "paiement")):
+        failures.append("shop links to checkout or payment")
+    if 'http-equiv="refresh"' in home.lower() or "http-equiv='refresh'" in home.lower():
+        failures.append("homepage contains meta refresh")
+    if "/css/honey.css" not in home:
+        failures.append("homepage missing honey stylesheet")
+    if "Welcome to acake2php" not in home or "A draft post" in home:
+        failures.append("homepage did not show the published seed alone")
+    for route, expected in (("/posts/welcome-to-acake2php", 200),
+                            ("/posts/a-draft-post", 404),
+                            ("/posts/no-such-demo-post", 404)):
+        code, _, _ = direct_fetch(BASE + route)
+        if code != expected:
+            failures.append(f"GET {route} -> {code}, expected {expected}")
+
+    code, _, guestbook = direct_fetch(BASE + "/guestbook")
+    guestbook_page = Page()
+    guestbook_page.feed(guestbook)
+    forms = [form for form in guestbook_page.forms
+             if form["method"] == "post" and "website" in form["fields"]]
+    if len(forms) != 1 or "_csrfToken" not in forms[0]["fields"]:
+        failures.append("guestbook form or CSRF token missing")
+    else:
+        form = forms[0]
+        action = urllib.parse.urljoin(BASE + "/guestbook", form["action"])
+        marker = "http-" + uuid.uuid4().hex
+        fields = dict(form["fields"])
+        fields.update({"author": "HTTP Test", "message": "<script>" + marker + "</script>",
+                       "website": ""})
+        code, headers, _ = direct_fetch(action, urllib.parse.urlencode(fields).encode())
+        if code != 302 or urllib.parse.urlparse(headers.get("Location", "")).path != "/guestbook":
+            failures.append(f"guestbook submission -> {code}, expected 302 to guestbook")
+        code, _, body = direct_fetch(BASE + "/guestbook")
+        if code != 200 or "&lt;script&gt;" + marker + "&lt;/script&gt;" not in body or "<script>" + marker in body:
+            failures.append("guestbook message missing or not HTML-escaped")
+
+        trap_marker = "trap-" + uuid.uuid4().hex
+        fields.update({"message": trap_marker, "website": "filled"})
+        code, _, _ = direct_fetch(action, urllib.parse.urlencode(fields).encode())
+        if code != 302:
+            failures.append(f"guestbook honeypot -> {code}, expected 302")
+        code, _, body = direct_fetch(BASE + "/guestbook")
+        if code != 200 or trap_marker in body:
+            failures.append("honeypot submission was displayed")
+
+        fields.pop("_csrfToken")
+        fields["website"] = ""
+        code, _, _ = direct_fetch(action, urllib.parse.urlencode(fields).encode())
+        if code != 403:
+            failures.append(f"guestbook without CSRF -> {code}, expected 403")
 
     if failures:
         print("FUNCTIONAL TEST FAILURES:")

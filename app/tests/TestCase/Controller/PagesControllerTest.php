@@ -18,10 +18,16 @@ namespace App\Test\TestCase\Controller;
 use App\Controller\PagesController;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
+use Cake\ORM\TableRegistry;
+
+require_once dirname(__DIR__, 2) . '/Fixture/HomePostsFixture.php';
+require_once dirname(__DIR__, 2) . '/Fixture/HomeGuestbookEntriesFixture.php';
 
 class PagesControllerTest extends TestCase
 {
     use IntegrationTestTrait;
+
+    public $fixtures = ['app.HomePosts', 'app.HomeGuestbookEntries'];
 
     /**
      * La page d'accueil charge CookieConsent auto-hébergé et le lien
@@ -44,5 +50,36 @@ class PagesControllerTest extends TestCase
         $this->assertResponseContains('Changelog récent');
         $this->assertResponseContains('/health.php');
         $this->assertResponseContains('#235');
+    }
+
+    public function testHomepageOnlyShowsPublicContentEscaped()
+    {
+        $this->get('/');
+        $this->assertResponseOk();
+        $this->assertResponseContains('&lt;Published&gt;');
+        $this->assertResponseContains('/posts/published');
+        $this->assertResponseContains('&lt;script&gt;bad&lt;/script&gt;');
+        $this->assertResponseContains('&lt;Alice&gt;');
+        $this->assertResponseNotContains('Private draft');
+        $this->assertResponseNotContains('Hidden message');
+        $this->assertResponseNotContains('http-equiv="refresh"');
+    }
+
+    public function testHomepageWithEmptyTables()
+    {
+        TableRegistry::get('Posts')->deleteAll([]);
+        TableRegistry::get('GuestbookEntries')->deleteAll([]);
+        $this->get('/');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Aucun post publié');
+        $this->assertResponseContains('Le livre d’or est encore vide');
+    }
+
+    public function testShopIsOnlyAPresentation()
+    {
+        $this->get('/shop');
+        $this->assertResponseOk();
+        $this->assertResponseContains('aucun achat possible');
+        $this->assertResponseNotContains('esellerate.net');
     }
 }

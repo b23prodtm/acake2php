@@ -215,5 +215,33 @@ if ($missing) {
         . implode(', ', $missing) . "\n");
     exit(1);
 }
+
+$seeds = [
+    'posts' => "INSERT INTO posts (title, slug, body, status, created, modified, published_at) VALUES
+        ('Welcome to acake2php', 'welcome-to-acake2php', 'Welcome to the acake2php demo.', 'published', NOW(), NOW(), NOW()),
+        ('Explore the demo', 'explore-the-demo', 'Explore our posts and guestbook.', 'published', NOW(), NOW(), NOW()),
+        ('A draft post', 'a-draft-post', 'This post is not published.', 'draft', NOW(), NOW(), NULL)",
+    'guestbook_entries' => "INSERT INTO guestbook_entries (author, message, status, created) VALUES
+        ('Alice', 'Welcome to the guestbook!', 'visible', NOW()),
+        ('Bob', 'Enjoy exploring the demo.', 'visible', NOW())",
+];
+foreach ($seeds as $table => $sql) {
+    if (!in_array($table, $created, true)) {
+        continue;
+    }
+    // Serialize empty checks across simultaneous initializations.
+    $lock = 'acake2php_seed_' . md5($database . ':' . $table);
+    $result = $conn->query("SELECT GET_LOCK('$lock', 30)");
+    if (!$result || (int)$result->fetch_row()[0] !== 1) {
+        fwrite(STDERR, "ERROR: could not lock demo seed for '$table'\n");
+        exit(1);
+    }
+    $result = $conn->query('SELECT 1 FROM ' . quoteIdent($table) . ' LIMIT 1');
+    if (!$result || (!$result->num_rows && !$conn->query($sql))) {
+        fwrite(STDERR, "ERROR: seeding '$table' failed: " . $conn->error . "\n");
+        exit(1);
+    }
+    $conn->query("SELECT RELEASE_LOCK('$lock')");
+}
 echo 'Tables ready (' . count($created) . '): '
     . implode(', ', $created) . "\n";
