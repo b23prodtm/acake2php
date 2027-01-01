@@ -50,8 +50,7 @@ if [ "${server:-0}" -eq 1 ]; then
     clover=""
     if [ "${COLLECT_COVERAGE}" = "true" ]; then
       run_ps "$TOPDIR/vendor/bin/phpunit" --log-junit ~/phpunit/junit.xml --coverage-clover \
-      app/build/logs/clover.xml --stop-on-failure -c app/phpunit.xml.dist \
-      app/tests/TestCase/AllTestsTest.php
+      app/build/logs/clover.xml --stop-on-failure -c app/phpunit.xml.dist
       clover="--coverage-clover app/build/logs/clover.xml"
     elif [ "${PHPCS}" = 1 ]; then
       run_ps "$TOPDIR/vendor/bin/phpcs" --colors -p -s --extensions=php --cache "$TOPDIR/app"

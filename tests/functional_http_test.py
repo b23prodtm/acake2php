@@ -115,8 +115,8 @@ def main():
     # Legacy CakePHP 2 web test runner must stay gone (#56).
     code, _, body = fetch(BASE + "/test.php")
     print(f"route /test.php -> {code}")
-    if code != 410 or "bin/cake test" not in body:
-        failures.append(f"/test.php -> {code}, expected 410 bin/cake test")
+    if code != 410 or "vendor/bin/phpunit -c app/phpunit.xml.dist" not in body:
+        failures.append(f"/test.php -> {code}, expected 410 vendor/bin/phpunit -c app/phpunit.xml.dist")
 
     # Administrator login (#65): real form action, CSRF fields and
     # server-side captcha image; a wrong captcha must be refused.

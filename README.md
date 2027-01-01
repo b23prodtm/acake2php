@@ -389,7 +389,7 @@ choix déjà exprimé.
 Vérification reproductible :
 
     node --test app/tests/js/cookieconsent-config.test.js
-    ./bin/cake test app --filter CookieConsent   # dans le conteneur php-fpm
+    vendor/bin/phpunit -c app/phpunit.xml.dist --filter CookieConsent   # dans le conteneur php-fpm
 
 License
 -------
