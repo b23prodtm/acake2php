@@ -50,6 +50,8 @@ services:
       MYSQL_PASSWORD: ""
       MYSQL_ROOT_PASSWORD: ""
       MYSQL_DATABASE: Acake2php
+      TEST_MYSQL_DATABASE: ""
+      CREATE_TEST_DATABASE: "0"
       MYSQL_USER: Acake2php
       MYSQL_HOST: db
       MYSQL_TCP_PORT: "3306"

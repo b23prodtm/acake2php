@@ -25,10 +25,13 @@ MYSQL_USER_SQL=$(esc "$MYSQL_USER")
 MYSQL_PASSWORD_SQL=$(esc "$MYSQL_PASSWORD")
 MYSQL_ROOT_PASSWORD_SQL=$(esc "$MYSQL_ROOT_PASSWORD")
 
-# Optional test database for CakePHP fixtures (local/CI compose sets
-# TEST_MYSQL_DATABASE; the balena root compose does not, so production
-# first boot creates no test database). The name is an identifier, not
-# a credential: restrict it to a safe charset before using it in SQL.
+# NOTE: the mysqldb base image is linuxserver/mariadb, which does not
+# execute /docker-entrypoint-initdb.d scripts (its SQL bootstrap is
+# /config/initdb.d, first boot only). This file is kept for reference;
+# the test database is ensured idempotently at application boot by
+# Scripts/create_tables.php when CREATE_TEST_DATABASE=1 (local/CI
+# only; balena root compose sets 0). The name is an identifier, not a
+# credential: restrict it to a safe charset before using it in SQL.
 TEST_DATABASE_SQL=""
 if [ -n "${TEST_MYSQL_DATABASE:-}" ] && [ "$TEST_MYSQL_DATABASE" != "$MYSQL_DATABASE" ]; then
   case "$TEST_MYSQL_DATABASE" in
