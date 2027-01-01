@@ -315,9 +315,16 @@ return [
             'className' => Connection::class,
             'driver' => Mysql::class,
             'persistent' => false,
-            'host' => 'localhost',
-            //'port' => 'non_standard_port_number',
-            //'encoding' => 'utf8mb4',
+            // Fixtures run against a dedicated test database created by
+            // mysqldb/init-db.sh when TEST_MYSQL_DATABASE is set (local/CI
+            // compose). Credentials come only from the runtime
+            // environment; DATABASE_TEST_URL still overrides everything.
+            'host' => env('MYSQL_HOST', 'localhost'),
+            'port' => env('MYSQL_TCP_PORT', 3306),
+            'username' => env('MYSQL_USER', null),
+            'password' => env('MYSQL_PASSWORD', null),
+            'database' => env('TEST_MYSQL_DATABASE', 'test'),
+            'encoding' => 'utf8mb4',
             'timezone' => 'UTC',
             'cacheMetadata' => true,
             'quoteIdentifiers' => false,
