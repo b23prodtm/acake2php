@@ -33,76 +33,76 @@ class CookieConsentTest extends TestCase
         $this->assertFileExists($vendor . '/cookieconsent.umd.js');
         $this->assertFileExists($vendor . '/cookieconsent.css');
         $license = $this->read($vendor . '/LICENSE');
-        $this->assertStringContainsString('MIT License', $license);
+        $this->assertContains('MIT License', $license);
     }
 
     public function testConfigFrenchEqualButtonsSixMonths()
     {
         $config = $this->read($this->appDir . '/webroot/js/cookieconsent-config.js');
         // Choix conservé 6 mois, mode opt-in (rien avant accord).
-        $this->assertStringContainsString('expiresAfterDays: 182', $config);
-        $this->assertStringContainsString("mode: 'opt-in'", $config);
+        $this->assertContains('expiresAfterDays: 182', $config);
+        $this->assertContains("mode: 'opt-in'", $config);
         // Boutons au même niveau, en français.
-        $this->assertStringContainsString('equalWeightButtons: true', $config);
-        $this->assertStringContainsString("'Tout refuser'", $config);
-        $this->assertStringContainsString("'Personnaliser'", $config);
-        $this->assertStringContainsString("'Tout accepter'", $config);
+        $this->assertContains('equalWeightButtons: true', $config);
+        $this->assertContains("'Tout refuser'", $config);
+        $this->assertContains("'Personnaliser'", $config);
+        $this->assertContains("'Tout accepter'", $config);
         // Catégories fondées sur l'audit : nécessaires verrouillés,
         // publicité (AdSense) désactivée par défaut, rien d'autre.
-        $this->assertStringContainsString('readOnly: true', $config);
-        $this->assertStringContainsString('publicite:', $config);
-        $this->assertStringNotContainsString('analytics:', $config);
+        $this->assertContains('readOnly: true', $config);
+        $this->assertContains('publicite:', $config);
+        $this->assertNotContains('analytics:', $config);
         // Retrait effectif : rechargement au changement de catégorie.
-        $this->assertStringContainsString('onChange', $config);
-        $this->assertStringContainsString('reloadIfAdsChanged', $config);
+        $this->assertContains('onChange', $config);
+        $this->assertContains('reloadIfAdsChanged', $config);
         // Aucun CDN.
-        $this->assertStringNotContainsString('https://cdn', $config);
-        $this->assertStringNotContainsString('http://cdn', $config);
+        $this->assertNotContains('https://cdn', $config);
+        $this->assertNotContains('http://cdn', $config);
     }
 
     public function testButtonOrderCss()
     {
         $css = $this->read($this->appDir . '/webroot/css/cookieconsent-site.css');
-        $this->assertStringContainsString('[data-role="necessary"]', $css);
-        $this->assertStringContainsString('[data-role="show"]', $css);
-        $this->assertStringContainsString('[data-role="all"]', $css);
+        $this->assertContains('[data-role="necessary"]', $css);
+        $this->assertContains('[data-role="show"]', $css);
+        $this->assertContains('[data-role="all"]', $css);
     }
 
     public function testTemplatesLoadLocalAssetsAndManageLink()
     {
         foreach (['/Template/Layout/default.ctp', '/Template/Pages/home.ctp'] as $template) {
             $html = $this->read($this->appDir . $template);
-            $this->assertStringContainsString('/vendor/cookieconsent/3.3.1/cookieconsent.css', $html, $template);
-            $this->assertStringContainsString('/vendor/cookieconsent/3.3.1/cookieconsent.umd.js', $html, $template);
-            $this->assertStringContainsString('/js/cookieconsent-config.js', $html, $template);
-            $this->assertStringContainsString('data-cc="show-preferencesModal"', $html, $template);
-            $this->assertStringContainsString('Gérer mes cookies', $html, $template);
-            $this->assertStringNotContainsString('cdn.jsdelivr', $html, $template);
+            $this->assertContains('/vendor/cookieconsent/3.3.1/cookieconsent.css', $html, $template);
+            $this->assertContains('/vendor/cookieconsent/3.3.1/cookieconsent.umd.js', $html, $template);
+            $this->assertContains('/js/cookieconsent-config.js', $html, $template);
+            $this->assertContains('data-cc="show-preferencesModal"', $html, $template);
+            $this->assertContains('Gérer mes cookies', $html, $template);
+            $this->assertNotContains('cdn.jsdelivr', $html, $template);
         }
         // L'ancienne bannière « Accepter » seul a disparu.
         $home = $this->read($this->appDir . '/Template/Pages/home.ctp');
-        $this->assertStringNotContainsString('cookieBanner', $home);
-        $this->assertStringNotContainsString('cookie_consent', $home);
+        $this->assertNotContains('cookieBanner', $home);
+        $this->assertNotContains('cookie_consent', $home);
         // Pas de redirection automatique avant le choix cookies.
-        $this->assertStringContainsString("isset(\$_COOKIE['cc_cookie'])", $home);
+        $this->assertContains("isset(\$_COOKIE['cc_cookie'])", $home);
     }
 
     public function testE13PageBlocksAdsBeforeConsent()
     {
         $page = $this->read($this->appDir . '/webroot/php-cms/e13/include/Page.php');
-        $this->assertStringContainsString('function consentementPublicite()', $page);
-        $this->assertStringContainsString('!$this->consentementPublicite()', $page);
-        $this->assertStringContainsString("in_array('publicite'", $page);
-        $this->assertStringContainsString('/vendor/cookieconsent/3.3.1/cookieconsent.umd.js', $page);
-        $this->assertStringContainsString('show-preferencesModal', $page);
-        $this->assertStringContainsString('Gérer mes cookies', $page);
+        $this->assertContains('function consentementPublicite()', $page);
+        $this->assertContains('!$this->consentementPublicite()', $page);
+        $this->assertContains("in_array('publicite'", $page);
+        $this->assertContains('/vendor/cookieconsent/3.3.1/cookieconsent.umd.js', $page);
+        $this->assertContains('show-preferencesModal', $page);
+        $this->assertContains('Gérer mes cookies', $page);
     }
 
     public function testReadmeDocumentsCookies()
     {
         $readme = $this->read($this->rootDir . '/README.md');
-        $this->assertStringContainsString('CookieConsent', $readme);
-        $this->assertStringContainsString('3.3.1', $readme);
-        $this->assertStringContainsString('Gérer mes cookies', $readme);
+        $this->assertContains('CookieConsent', $readme);
+        $this->assertContains('3.3.1', $readme);
+        $this->assertContains('Gérer mes cookies', $readme);
     }
 }
