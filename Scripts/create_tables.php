@@ -49,6 +49,68 @@ if (!$user || !$database) {
     exit(1);
 }
 
+// Optional dedicated test database for CakePHP fixtures. The mysqldb
+// image is linuxserver/mariadb: it does not execute
+// /docker-entrypoint-initdb.d scripts, and its /config/initdb.d SQL
+// bootstrap runs on first boot only, so an existing volume never gains
+// the test database from init scripts. Ensure it idempotently here, on
+// every application boot, but only when local/CI compose explicitly
+// opts in with CREATE_TEST_DATABASE=1. The balena root compose sets it
+// to 0, so production creates no test database.
+$createTestDatabase = getenv('CREATE_TEST_DATABASE');
+if ($createTestDatabase === '1' || $createTestDatabase === 'true') {
+    $testDatabase = getenv('TEST_MYSQL_DATABASE');
+    $rootPassword = getenv('MYSQL_ROOT_PASSWORD');
+    if (!$testDatabase || !preg_match('/^[A-Za-z0-9_]+$/', $testDatabase)) {
+        fwrite(STDERR, "ERROR: TEST_MYSQL_DATABASE must contain only "
+            . "letters, digits and underscores\\n");
+        exit(1);
+    }
+    if ($testDatabase === $database) {
+        fwrite(STDERR, "ERROR: TEST_MYSQL_DATABASE must differ from "
+            . "MYSQL_DATABASE\\n");
+        exit(1);
+    }
+    if (!$rootPassword) {
+        fwrite(STDERR, "ERROR: MYSQL_ROOT_PASSWORD must be set to "
+            . "create the test database\\n");
+        exit(1);
+    }
+    $rootConn = @new mysqli($host, 'root', $rootPassword, '', $port);
+    if ($rootConn->connect_errno) {
+        fwrite(STDERR, 'ERROR: MariaDB root connection failed: '
+            . $rootConn->connect_error . "\\n");
+        exit(1);
+    }
+    $testIdent = '`' . $testDatabase . '`';
+    $userLiteral = "'" . $rootConn->real_escape_string($user) . "'";
+    $statements = [
+        'CREATE DATABASE IF NOT EXISTS ' . $testIdent,
+        'GRANT ALL PRIVILEGES ON ' . $testIdent . '.* TO '
+            . $userLiteral . "@'%'",
+        'FLUSH PRIVILEGES',
+    ];
+    foreach ($statements as $statement) {
+        if (!$rootConn->query($statement)) {
+            fwrite(STDERR, 'ERROR: ensuring test database failed: '
+                . $rootConn->error . "\\n");
+            exit(1);
+        }
+    }
+    $result = $rootConn->query(
+        "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA "
+        . "WHERE SCHEMA_NAME = '"
+        . $rootConn->real_escape_string($testDatabase) . "'"
+    );
+    if (!$result || $result->num_rows !== 1) {
+        fwrite(STDERR, "ERROR: test database still missing after "
+            . "creation\\n");
+        exit(1);
+    }
+    $rootConn->close();
+    echo "Test database ready: $testDatabase\\n";
+}
+
 $conn = @new mysqli($host, $user, $password, $database, $port);
 if ($conn->connect_errno) {
     fwrite(STDERR, 'ERROR: MariaDB connection failed: '
@@ -214,6 +276,34 @@ if ($missing) {
     fwrite(STDERR, 'ERROR: tables still missing after creation: '
         . implode(', ', $missing) . "\n");
     exit(1);
+}
+
+$seeds = [
+    'posts' => "INSERT INTO posts (title, slug, body, status, created, modified, published_at) VALUES
+        ('Welcome to acake2php', 'welcome-to-acake2php', 'Welcome to the acake2php demo.', 'published', NOW(), NOW(), NOW()),
+        ('Explore the demo', 'explore-the-demo', 'Explore our posts and guestbook.', 'published', NOW(), NOW(), NOW()),
+        ('A draft post', 'a-draft-post', 'This post is not published.', 'draft', NOW(), NOW(), NULL)",
+    'guestbook_entries' => "INSERT INTO guestbook_entries (author, message, status, created) VALUES
+        ('Alice', 'Welcome to the guestbook!', 'visible', NOW()),
+        ('Bob', 'Enjoy exploring the demo.', 'visible', NOW())",
+];
+foreach ($seeds as $table => $sql) {
+    if (!in_array($table, $created, true)) {
+        continue;
+    }
+    // Serialize empty checks across simultaneous initializations.
+    $lock = 'acake2php_seed_' . md5($database . ':' . $table);
+    $result = $conn->query("SELECT GET_LOCK('$lock', 30)");
+    if (!$result || (int)$result->fetch_row()[0] !== 1) {
+        fwrite(STDERR, "ERROR: could not lock demo seed for '$table'\n");
+        exit(1);
+    }
+    $result = $conn->query('SELECT 1 FROM ' . quoteIdent($table) . ' LIMIT 1');
+    if (!$result || (!$result->num_rows && !$conn->query($sql))) {
+        fwrite(STDERR, "ERROR: seeding '$table' failed: " . $conn->error . "\n");
+        exit(1);
+    }
+    $conn->query("SELECT RELEASE_LOCK('$lock')");
 }
 echo 'Tables ready (' . count($created) . '): '
     . implode(', ', $created) . "\n";

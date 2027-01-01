@@ -81,6 +81,18 @@ Router::scope('/', function (RouteBuilder $routes) {
     $routes->connect('/admin/captcha', ['controller' => 'Admin', 'action' => 'captcha']);
     $routes->connect('/admin/logout', ['controller' => 'Admin', 'action' => 'logout']);
 
+    $routes->connect('/shop', ['controller' => 'Pages', 'action' => 'display', 'shop']);
+    $routes->connect('/posts', ['controller' => 'Posts', 'action' => 'index']);
+    $routes->connect('/posts/:slug', ['controller' => 'Posts', 'action' => 'view'], ['pass' => ['slug']]);
+    $routes->connect('/guestbook', ['controller' => 'Guestbook', 'action' => 'index']);
+    $routes->connect('/admin/posts', ['prefix' => 'Admin', 'controller' => 'Posts', 'action' => 'index']);
+    $routes->connect('/admin/posts/add', ['prefix' => 'Admin', 'controller' => 'Posts', 'action' => 'add']);
+    $routes->connect('/admin/posts/:id/edit', ['prefix' => 'Admin', 'controller' => 'Posts', 'action' => 'edit'], ['pass' => ['id'], 'id' => '\d+']);
+    $routes->connect('/admin/posts/:id/delete', ['prefix' => 'Admin', 'controller' => 'Posts', 'action' => 'delete'], ['pass' => ['id'], 'id' => '\d+']);
+    $routes->connect('/admin/guestbook', ['prefix' => 'Admin', 'controller' => 'Guestbook', 'action' => 'index']);
+    $routes->connect('/admin/guestbook/:id/hide', ['prefix' => 'Admin', 'controller' => 'Guestbook', 'action' => 'hide'], ['pass' => ['id'], 'id' => '\d+']);
+    $routes->connect('/admin/guestbook/:id/delete', ['prefix' => 'Admin', 'controller' => 'Guestbook', 'action' => 'delete'], ['pass' => ['id'], 'id' => '\d+']);
+
     /*
      * Connect catchall routes for all controllers.
      *

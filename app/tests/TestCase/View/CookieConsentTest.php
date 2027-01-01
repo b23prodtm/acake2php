@@ -70,21 +70,26 @@ class CookieConsentTest extends TestCase
 
     public function testTemplatesLoadLocalAssetsAndManageLink()
     {
-        foreach (['/Template/Layout/default.ctp', '/Template/Pages/home.ctp'] as $template) {
-            $html = $this->read($this->appDir . $template);
-            $this->assertContains('/vendor/cookieconsent/3.3.1/cookieconsent.css', $html, $template);
-            $this->assertContains('/vendor/cookieconsent/3.3.1/cookieconsent.umd.js', $html, $template);
-            $this->assertContains('/js/cookieconsent-config.js', $html, $template);
-            $this->assertContains('data-cc="show-preferencesModal"', $html, $template);
-            $this->assertContains('Gérer mes cookies', $html, $template);
-            $this->assertNotContains('cdn.jsdelivr', $html, $template);
-        }
-        // L'ancienne bannière « Accepter » seul a disparu.
+        // The default layout wraps the homepage (Pages/home has no
+        // $this->layout = false), so it is the single place loading
+        // CookieConsent assets and the permanent manage link.
+        $layout = $this->read($this->appDir . '/Template/Layout/default.ctp');
+        $this->assertContains('/vendor/cookieconsent/3.3.1/cookieconsent.css', $layout);
+        $this->assertContains('/css/cookieconsent-site.css', $layout);
+        $this->assertContains('/vendor/cookieconsent/3.3.1/cookieconsent.umd.js', $layout);
+        $this->assertContains('/js/cookieconsent-config.js', $layout);
+        $this->assertContains('data-cc="show-preferencesModal"', $layout);
+        $this->assertContains('Gérer mes cookies', $layout);
+        $this->assertNotContains('cdn.jsdelivr', $layout);
+        // L'ancienne bannière « Accepter » seul a disparu, et la page
+        // d'accueil ne contourne plus le layout ni ne redirige
+        // automatiquement vers e13 avant/après le choix cookies.
         $home = $this->read($this->appDir . '/Template/Pages/home.ctp');
         $this->assertNotContains('cookieBanner', $home);
         $this->assertNotContains('cookie_consent', $home);
-        // Pas de redirection automatique avant le choix cookies.
-        $this->assertContains("isset(\$_COOKIE['cc_cookie'])", $home);
+        $this->assertNotContains('$this->layout = false', $home);
+        $this->assertNotContains('http-equiv="refresh"', $home);
+        $this->assertNotContains('cdn.jsdelivr', $home);
     }
 
     public function testE13PageBlocksAdsBeforeConsent()

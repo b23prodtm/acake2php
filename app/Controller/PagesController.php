@@ -28,6 +28,18 @@ class PagesController extends AppController
         }
         $this->set(compact('page', 'subpage'));
 
+        if ($path === ['home']) {
+            $posts = $this->loadModel('Posts')->find()
+                ->where(['Posts.status' => 'published'])
+                ->order(['Posts.published_at' => 'DESC', 'Posts.id' => 'DESC'])
+                ->limit(3)->all();
+            $entries = $this->loadModel('GuestbookEntries')->find()
+                ->where(['GuestbookEntries.status' => 'visible'])
+                ->order(['GuestbookEntries.created' => 'DESC', 'GuestbookEntries.id' => 'DESC'])
+                ->limit(3)->all();
+            $this->set(compact('posts', 'entries'));
+        }
+
         try {
             $this->render(implode('/', $path));
         } catch (MissingTemplateException $exception) {

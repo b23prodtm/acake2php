@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administration acake2php</title>
+    <link rel="stylesheet" href="/css/honey.css">
     <link rel="stylesheet" href="/vendor/cookieconsent/3.3.1/cookieconsent.css">
     <link rel="stylesheet" href="/css/cookieconsent-site.css">
 </head>
@@ -12,6 +13,7 @@
     <h1>Administration</h1>
     <?php if ($authenticated): ?>
         <p>Vous êtes authentifié comme administrateur.</p>
+        <p><a href="/admin/posts">Gérer les posts</a> · <a href="/admin/guestbook">Modérer le livre d’or</a></p>
         <p><a href="/e13/index.php">Entrer sur le site e13</a></p>
         <?= $this->Form->create(null, ['url' => '/admin/logout']) ?>
         <?= $this->Form->button('Se déconnecter') ?>

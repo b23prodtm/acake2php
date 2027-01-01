@@ -315,12 +315,19 @@ return [
             'className' => Connection::class,
             'driver' => Mysql::class,
             'persistent' => false,
-            'host' => 'localhost',
-            //'port' => 'non_standard_port_number',
-            'username' => 'my_app',
-            'password' => 'secret',
-            'database' => 'test_myapp',
-            //'encoding' => 'utf8mb4',
+            // Fixtures run against a dedicated test database ensured
+            // idempotently at application boot by
+            // Scripts/create_tables.php when local/CI compose sets
+            // CREATE_TEST_DATABASE=1 (linuxserver/mariadb does not run
+            // /docker-entrypoint-initdb.d scripts). Credentials come
+            // only from the runtime environment; DATABASE_TEST_URL
+            // still overrides everything.
+            'host' => env('MYSQL_HOST', 'localhost'),
+            'port' => env('MYSQL_TCP_PORT', 3306),
+            'username' => env('MYSQL_USER', null),
+            'password' => env('MYSQL_PASSWORD', null),
+            'database' => env('TEST_MYSQL_DATABASE', 'test'),
+            'encoding' => 'utf8mb4',
             'timezone' => 'UTC',
             'cacheMetadata' => true,
             'quoteIdentifiers' => false,

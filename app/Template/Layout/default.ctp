@@ -3,8 +3,8 @@
 <head>
     <?= $this->Html->charset() ?>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $this->fetch('title') ?: 'e13' ?></title>
-    <?= $this->Html->css('base.css') ?>
+    <title><?= h($this->fetch('title') ?: 'acake2php') ?></title>
+    <?= $this->Html->css('honey.css') ?>
     <!-- CookieConsent v3.3.1 auto-hébergé (aucun CDN) -->
     <link rel="stylesheet" href="/vendor/cookieconsent/3.3.1/cookieconsent.css">
     <link rel="stylesheet" href="/css/cookieconsent-site.css">
@@ -12,22 +12,24 @@
     <?= $this->fetch('css') ?>
 </head>
 <body>
-    <!-- Cadre e13 : the legacy CMS (app/webroot/php-cms/e13) keeps its
-         sitemap, menus, blog, guestbook, admin and shop pages. CakePHP
-         templates render inside this frame; the shop CRUD and client
-         interface are a later step, not part of this layout. -->
-    <header>
-        <nav>
-            <a href="/">Accueil</a>
-            <a href="/pages/display/home">Page d'accueil</a>
-            <a href="/e13/index.php">Site e13</a>
+    <header class="site-header">
+        <nav class="site-nav" aria-label="Navigation principale">
+            <a class="brand" href="/">acake2php</a>
+            <div class="nav-links">
+                <a href="/">Accueil</a>
+                <a href="/posts">Blog</a>
+                <a href="/guestbook">Livre d’or</a>
+                <a href="/shop">Boutique</a>
+                <a href="/e13/index.php">Site e13</a>
+            </div>
         </nav>
     </header>
-    <main>
+    <main class="site-main" id="main">
         <?= $this->Flash->render() ?>
         <?= $this->fetch('content') ?>
     </main>
-    <footer>
+    <footer class="site-footer">
+        <span>acake2php · e13</span>
         <button type="button" data-cc="show-preferencesModal">Gérer mes cookies</button>
     </footer>
     <?= $this->fetch('script') ?>
