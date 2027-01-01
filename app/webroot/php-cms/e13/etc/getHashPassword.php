@@ -1,42 +1,41 @@
 <?php
 /*
- * To change this template, choose Tools | Templates
- * and open the template in the editor.
+ * CLI-only helper to generate MASTER_PASSWORD_HASH (#65).
  *
+ * The HTTP form that used to live here is gone: a password-hashing
+ * oracle must not be reachable from the web. Generate the hash in a
+ * trusted shell, then store only the hash as a balena dashboard
+ * variable (or local .env value) named MASTER_PASSWORD_HASH.
+ *
+ * Usage: php getHashPassword.php -p '...' [-f hash-file]
+ * Prefer MASTER_PASSWORD in the environment to avoid argv exposure:
+ *   MASTER_PASSWORD='...' php getHashPassword.php -f hash-file
  */
-$pass = filter_input(INPUT_POST, 'pass');
-$salt = filter_input(INPUT_POST, 'salt');
-/* not used in HTTP request*/
-$hash_file = "";
-for ($i = 0; $i < $argc; $i++) {
-        if (preg_match("/-[pP]/", $argv[$i]) == 1) {
-                $pass = $argv[$i + 1];
-        }
-        if (preg_match("/-[sS]/", $argv[$i]) == 1) {
-                $salt = $argv[$i + 1];
-        }
-        if (preg_match("/-[fF]/", $argv[$i]) == 1) {
-                $hash_file = $argv[$i + 1];
-        }
+if (PHP_SAPI !== 'cli') {
+    http_response_code(410);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "Gone: generate MASTER_PASSWORD_HASH from the CLI only.\n";
+    exit;
 }
-$encrypted = crypt(md5($pass), $salt);
-$msg = "Password was encrypted with $salt : " . $encrypted . "\nYou can use it as MASTER_PASSWORD_HASH. Goodbye !\n";
-if ($argc > 0) {
-        /** command line ./configure.sh script */
-        echo $msg;
-        file_put_contents($hash_file, $encrypted);
+
+$pass = getenv('MASTER_PASSWORD') ?: null;
+$hashFile = '';
+for ($i = 1; $i < $argc; $i++) {
+    if (preg_match('/^-[pP]$/', $argv[$i]) === 1 && isset($argv[$i + 1])) {
+        $pass = $argv[++$i];
+    } elseif (preg_match('/^-[fF]$/', $argv[$i]) === 1 && isset($argv[$i + 1])) {
+        $hashFile = $argv[++$i];
+    }
+    // Legacy -s salt is accepted and ignored: password_hash() salts itself.
 }
-if ($argc == 0):
-        /* no arg == HTTP REQUEST */
-        ?>
-        <html><head><title>hash pass</title></head><body>
-                <form action="getHashPassword.php" method="POST">type in salt : <input type="text" name="salt" size="10"/><br>
-                    type in pass <input type="text" name="pass" size="10"/>
-                    <input type="submit"/></form>
-                <p><?php echo $msg; ?></p>
-            </body>
-        </html>
-        <?php
-endif;
-exit;
-?>
+if (!$pass) {
+    fwrite(STDERR, "No password: set MASTER_PASSWORD or pass -p.\n");
+    exit(1);
+}
+$hash = password_hash($pass, PASSWORD_DEFAULT);
+if ($hashFile !== '') {
+    file_put_contents($hashFile, $hash);
+}
+echo "MASTER_PASSWORD_HASH generated with password_hash().\n";
+echo "Store only this hash in the dashboard variable MASTER_PASSWORD_HASH:\n";
+echo $hash . "\n";

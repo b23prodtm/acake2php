@@ -53,7 +53,7 @@ return [
         'encoding' => env('APP_ENCODING', 'UTF-8'),
         'defaultLocale' => env('APP_DEFAULT_LOCALE', 'en_US'),
         'defaultTimezone' => env('APP_DEFAULT_TIMEZONE', 'UTC'),
-        'base' => ROOT,
+        'base' => '', // app is served at web root; auto-detection from /admin/index.php duplicated that prefix in form actions
         'dir' => APP,
         'webroot' => 'webroot',
         'wwwRoot' => WWW_ROOT,

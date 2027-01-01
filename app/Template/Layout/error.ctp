@@ -10,7 +10,7 @@
     <header>
         <nav>
             <a href="/">Accueil</a>
-            <a href="/php-cms/">Site e13</a>
+            <a href="/e13/index.php">Site e13</a>
         </nav>
     </header>
     <main>

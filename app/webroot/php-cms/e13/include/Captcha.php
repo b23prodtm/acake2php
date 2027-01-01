@@ -53,7 +53,7 @@ if (!isset($_ENV['ClasseCapt'])) {
                         $nl = count($lettres) - 1;
                         $mot = '';
                         for ($i = 0; $i < $n; ++$i) {
-                                $mot .= $lettres[mt_rand(0, $nl)];
+                                $mot .= $lettres[random_int(0, $nl)];
                         }
                         return $mot;
                 }
@@ -75,7 +75,7 @@ if (!isset($_ENV['ClasseCapt'])) {
 
                 function nombre($n) {
 
-                        return str_pad(mt_rand(0, pow(10, $n) - 1), $n, '0', STR_PAD_LEFT);
+                        return str_pad(random_int(0, pow(10, $n) - 1), $n, '0', STR_PAD_LEFT);
                 }
 
                 /** @return une instance Image pour affichage  */
@@ -115,6 +115,7 @@ if (!isset($_ENV['ClasseCapt'])) {
                         }
                         /* le mot est enregistre en session pour l'envoyer a la fonction _image !!  */
                         $_SESSION['captcha'] = $mot;
+                        $_SESSION['captcha_expires'] = time() + 300;
                         return $captcha;
                 }
 
@@ -124,18 +125,17 @@ if (!isset($_ENV['ClasseCapt'])) {
                  */
                 public static function verification($page, &$retMsg = "") {
                         $captcha = filter_input(INPUT_POST, 'captcha');
-                        if ($captcha) {
-                                /* */
-                                if (strtolower($captcha) === strtolower($_SESSION['captcha'])) {
-                                        $retMsg = $page->r->lang("captchagood", "form");
-                                        return TRUE;
-                                } else {
-                                        $retMsg = $captcha ? $page->r->lang("captchafail", "form") : "";
-                                        return FALSE;
-                                }
-                        } else {
-                                return FALSE;
+                        $expected = isset($_SESSION['captcha']) ? (string) $_SESSION['captcha'] : '';
+                        $expires = isset($_SESSION['captcha_expires']) ? (int) $_SESSION['captcha_expires'] : 0;
+                        // One-time captcha (#65): consume it on every attempt.
+                        unset($_SESSION['captcha'], $_SESSION['captcha_expires']);
+                        if ($captcha && $expected !== '' && $expires >= time()
+                                && hash_equals(strtolower($expected), strtolower(trim($captcha)))) {
+                                $retMsg = $page->r->lang("captchagood", "form");
+                                return TRUE;
                         }
+                        $retMsg = $captcha ? $page->r->lang("captchafail", "form") : "";
+                        return FALSE;
                 }
 
         }

@@ -33,5 +33,5 @@ GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.* TO '${MYSQL_USER_SQL}'@'%';
 FLUSH PRIVILEGES;
 EOF
 
-mysql -u root -p"${MYSQL_ROOT_PASSWORD}" < /tmp/init.sql
+MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root < /tmp/init.sql
 rm -f /tmp/init.sql

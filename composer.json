@@ -35,9 +35,9 @@
         "cakephp/debug_kit": "^3.17.0",
         "josegonzalez/dotenv": "3.*",
         "psy/psysh": "@stable",
-        "phpunit/phpunit": "*",
+        "phpunit/phpunit": "^6.0",
         "php-coveralls/php-coveralls": "^1 || ^2.1",
-        "phpunit/phpcov": "*"
+        "phpunit/phpcov": "^4.0"
     },
     "suggest": {
         "markstory/asset_compress": "An asset compression plugin which provides file concatenation and a flexible filter system for preprocessing and minification.",
@@ -70,8 +70,8 @@
         "cs-fix": "phpcbf --colors -p --extensions=php --standard=vendor/cakephp/cakephp-codesniffer/CakePHP src/ tests/ config/ webroot/",
         "stan": "phpstan analyse -l 5 src/",
         "stan-setup": "cp composer.json composer.backup && composer require --dev phpstan/phpstan-shim:^0.11 && mv composer.backup composer.json",
-        "test": "phpunit --colors=always",
-        "alltests": "cake test core AllTests --stderr"
+        "test": "phpunit -c app/phpunit.xml.dist --colors=always",
+        "alltests": "phpunit -c app/phpunit.xml.dist"
     },
     "prefer-stable": true,
     "config": {

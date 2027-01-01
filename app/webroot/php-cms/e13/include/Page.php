@@ -526,12 +526,23 @@ if (!isset($_ENV['ClassePage'])) {
                         return $file_list;
                 }
 
-                protected final static function valide($mdpmd5) {
-                        return crypt($mdpmd5, PASSWORD_ADMIN) === PASSWORD_ADMIN;
+                protected final static function valide($password) {
+                        $hash = (string) PASSWORD_ADMIN;
+                        if ($hash === '' || $password === '') {
+                                return false;
+                        }
+                        $info = password_get_info($hash);
+                        if (!empty($info['algo'])) {
+                                return password_verify($password, $hash);
+                        }
+                        // Legacy crypt(md5(password), salt) during migration.
+                        $candidate = crypt(md5($password), $hash);
+                        return is_string($candidate) && hash_equals($hash, $candidate);
                 }
 
                 public final static function sessionAdminValide() {
-                        return (filter_session('client') && array_key_exists('mdp', $_SESSION['client'])) ? self::valide($_SESSION['client']["mdp"]) : false;
+                        return filter_session('client')
+                                && !empty($_SESSION['client']['authenticated']);
                 }
         }
 }

@@ -26,20 +26,21 @@ if (!isset($_ENV['ClasseAdminPage'])) {
                         echo $this->r->lang("login", "admin");
                         /** nothing set in session and no captcha */
                         $captcha = "";
-                        if (!Captcha::verification($this, $captcha) && (!array_key_exists('client', $_SESSION) || !array_key_exists('mdp', $_SESSION['client']))) {
+                        if (!Captcha::verification($this, $captcha) && empty($_SESSION['client']['authenticated'])) {
                                 $this->ajouterContenu("<br><br><center><b>" . $this->r->lang("section", "admin") . "</b></center><br>" . $this->r->lang("loginsvp", "admin") . "<br>" . $captcha);
                                 $this->form_authentification($this->getURL());
                                 $this->fin();
                         } else {
-                                $mdpmd5 = filter_input(INPUT_POST, 'motdepasse') ? md5(filter_input(INPUT_POST, 'motdepasse')) : $_SESSION['client']['mdp'];
+                                $password = (string) filter_input(INPUT_POST, 'motdepasse');
                                 $this->user = filter_input(INPUT_POST, 'id') ? filter_input(INPUT_POST, 'id') : $_SESSION['client']['id'];
                                 echo $this->r->lang("enregistrementsession", "admin");
                                 /** utilise le salt de PASSWORD_ADMIN pour crypter motdepasse, et donc retourne le meme hashcode si le
                                  * motdepasse est le meme que celui enregistre par PASSWORD_ADMIN  */
-                                if (self::valide($mdpmd5)) {
-                                        /** la safeSession est activee (voir classe formulaire et balise FORM), qui desactive les formulaires si non activee */
+                                if (!empty($_SESSION['client']['authenticated']) || self::valide($password)) {
+                                        session_regenerate_id(true);
                                         $_SESSION["client"]['id'] = $this->user;
-                                        $_SESSION["client"]['mdp'] = $mdpmd5;
+                                        $_SESSION["client"]['authenticated'] = true;
+                                        unset($_SESSION["client"]['mdp']);
                                         $this->ajouterContenu("<br><br><center><b>" . $this->r->lang("section", "admin") . "</b></center><br>" . $this->r->lang("vousetesauthentifie", "admin") . " : " . $this->user);
                                 } else {
                                         $this->ajouterContenu("<br><br><center><b>" . $this->r->lang("section", "admin") . "</b></center><br>$this->user/:>" . $this->r->lang("erreurauth", "admin") . (filter_input(INPUT_POST, 'motdepasse') != filter_input(INPUT_POST, 'motdepasse_confirm') ? $this->r->lang("confirmermdp", "admin") : $this->r->lang("confirmerutilisateur", "admin")));
