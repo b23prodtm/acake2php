@@ -15,6 +15,7 @@
 namespace App\Test\TestCase;
 
 use App\Application;
+use Cake\Core\Configure;
 use Cake\Error\Middleware\ErrorHandlerMiddleware;
 use Cake\Http\MiddlewareQueue;
 use Cake\Routing\Middleware\AssetMiddleware;
@@ -39,10 +40,15 @@ class ApplicationTest extends IntegrationTestCase
         $app->bootstrap();
         $plugins = $app->getPlugins();
 
-        $this->assertCount(3, $plugins);
         $this->assertSame('Bake', $plugins->get('Bake')->getName());
         $this->assertSame('Migrations', $plugins->get('Migrations')->getName());
-        $this->assertSame('DebugKit', $plugins->get('DebugKit')->getName());
+        if (Configure::read('debug')) {
+            $this->assertCount(3, $plugins);
+            $this->assertSame('DebugKit', $plugins->get('DebugKit')->getName());
+        } else {
+            $this->assertCount(2, $plugins);
+            $this->assertFalse($plugins->has('DebugKit'));
+        }
     }
 
     /**
