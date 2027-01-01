@@ -20,6 +20,13 @@ function create_www_path() {
   fi
 }
 create_www_path "$TOPDIR/app/webroot/php-cms/e13/etc"
+# The single public e13 stylesheet lives in etc/, but httpd does not run
+# in the acake2php group, so the recursive 2770 above made Apache return
+# 403 for it despite the exact Alias and the LocationMatch exclusion.
+# Allow traversal of etc/ (no listing) and read of that one file only;
+# every sensitive neighbour keeps 2770 and stays denied by Apache too.
+chmod 711 "$TOPDIR/app/webroot/php-cms/e13/etc"
+chmod 644 "$TOPDIR/app/webroot/php-cms/e13/etc/styleSheet.css"
 create_www_path "$TOPDIR/app/tmp/"
 create_www_path "$TOPDIR/app/tmp/logs"
 create_www_path "$TOPDIR/app/tmp/cache"
