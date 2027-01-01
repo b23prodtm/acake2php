@@ -38,6 +38,7 @@ class PagesControllerTest extends TestCase
     {
         $this->get('/');
         $this->assertResponseOk();
+        $this->assertResponseContains('/vendor/cookieconsent/3.3.1/cookieconsent.css');
         $this->assertResponseContains('/vendor/cookieconsent/3.3.1/cookieconsent.umd.js');
         $this->assertResponseContains('/js/cookieconsent-config.js');
         $this->assertResponseContains('data-cc="show-preferencesModal"');

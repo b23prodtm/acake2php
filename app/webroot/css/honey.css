@@ -32,6 +32,10 @@ a:hover { text-decoration-thickness: .16em; }
 .brand { font-size: 1.4rem; font-weight: 800; text-decoration: none; }
 .nav-links { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; font-weight: 650; }
 .site-main { max-width: 72rem; margin: auto; padding: 1rem; }
+.flash-message { margin: 1rem 0; padding: .85rem 1rem; border: 2px solid var(--line); background: var(--card); font-weight: 700; cursor: pointer; }
+.flash-message.hidden { display: none; }
+.flash-error { border-color: #b00020; background: #ffe9e9; color: #5f0010; }
+.flash-success { border-color: #146c2e; background: #e6f6ea; color: #073d18; }
 .site-main > section { margin: 2rem 0; }
 .hero { background: var(--honey); color: var(--ink); border: 3px solid var(--ink); padding: clamp(1.5rem, 5vw, 4rem); }
 .hero h1 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.1; max-width: 18ch; margin: .25em 0; }
